@@ -28,7 +28,7 @@ other pictures if needed
 ## Hardware (measured)
 
 - Raspberry Pi 5 (8 GB), hostname `neev-rpi5-green`, user `groverneev`, repo at
-  `~/DuneBroom_Code`. Debian 13, Python 3.13, pyserial, arduino-cli + avr core.
+  `~/DuneBroom-Code`. Debian 13, Python 3.13, pyserial, arduino-cli + avr core.
   No OpenCV/ultralytics yet (we can add any package needed; act like you own the pi
   and feel free to do what you need on it)
 - Elegoo Uno R3 on USB (`/dev/serial/by-id/*Arduino*`), I2C to a Hiwonder
@@ -65,7 +65,7 @@ other pictures if needed
 - **Two ways in.** (1) Laptop: code written there, pushed to `main`, then
   `git pull` on the Pi over SSH (below). (2) Phone only (field): T3 Code on
   the phone, through T3 Connect, to the Pi's own T3 environment, project
-  "DuneBroom (rover)" at `~/DuneBroom_Code`. Then the agent runs **on the
+  "DuneBroom (rover)" at `~/DuneBroom-Code`. Then the agent runs **on the
   Pi**: run commands directly (no `ssh dunebroom`), read frames straight
   from `data/`, commit and push from the Pi (git push works there). Field
   setup: turn on the phone hotspot, power the Pi; it joins the hotspot and
