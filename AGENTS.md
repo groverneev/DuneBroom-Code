@@ -67,11 +67,14 @@ other pictures if needed
   (gitignored); `tools/camera_cal.py` calibrates the camera with
   `docs/checkerboard_25mm.pdf`; `tools/live_view.py` streams the camera to
   http://neev-rpi5-green.local:8000 with a live tilt readout for aiming (`--snap S` auto-saves lens views); `tools/imu.py` checks the BNO055 and runs
-  gyro turns; `tools/power.py` shows both batteries; `tools/diag_i2c_wiggle.py`
+  gyro turns; `tools/ground_shift.py live|pair|replay` tracks the camera over
+  the ground from images alone; `tools/power.py` shows both batteries; `tools/diag_i2c_wiggle.py`
   hunts loose Uno-driver wires.
 - `tools/survey.py plan|run --width W --length L` (metres) plans/runs a
   survey; `run --dry-run` uses the simulated rover (`rover/sim.py`).
-- Tests: `python3 tests/test_gyro.py` and `tests/test_survey.py` on the Pi (no pytest; laptop lacks pyserial).
+- Tests: `python3 tests/test_gyro.py`, `tests/test_survey.py`, `tests/test_ground_shift.py`
+  (no pytest). The laptop has pyserial and opencv-python-headless (installed
+  2026-11-28), so they also run there.
 - `tools/flash.sh` uploads `firmware/dunebroom_motor` (serial protocol is
   documented at the top of the sketch). `tools/rover_cli.py` and
   `tools/diag_*.py` test motion.
@@ -133,6 +136,17 @@ other pictures if needed
   views of the loose paper bent (RMS 6.6 px). Camera hot glued afterwards;
   `aim` recheck unchanged (269 mm, 0.5 deg). Redo if the camera moves:
   `live_view.py --snap S`, `solve --session S --height-mm H`, `ground`.
+- **Ground shift (roadmap 5) started 2026-11-28:** `rover/ground_shift.py`
+  measures camera slide + rotation between frames (undistort at half size,
+  Fourier-Mellin rotation, then phase correlation), and `GroundTracker` adds
+  them up against a key frame (no drift standing still). Synthetic sand:
+  0.13 mm / 0.03 deg per pair; 400 mm lane + 90 deg turn + 200 mm ends 0.9 mm
+  / 0.1 deg off. Real floor standing still 15 s: 0.2 mm. Pi: ~0.2 s per
+  pair, fine for the batch after a survey. Limits: per-frame slide must stay
+  under ~100 mm (half the 210 mm view; 5 fps at 280 mm/s = 56 mm); blank
+  ground gives response < 0.05 (counted as weak, pose held). Next: push the
+  rover by hand a taped distance (`live`) to find which image direction is
+  forward and check the scale; then replay a driven capture vs encoders.
 - **Watch: flaky I2C** between Uno and driver. 2026-11-25: `ERR I2C` at
   startup, then a lost stop left the robot driving forward after DONE TARGET
   until a new connection reset the Uno. Firmware v5 retries stops and
