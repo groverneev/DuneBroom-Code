@@ -241,7 +241,7 @@ other pictures if needed
   T3 Connect on, project "DuneBroom (rover)" added, Pixel hotspot saved.
   Cold boot works (2026-11-28, headless, on home Wi-Fi): app up 9 s after
   boot, thread from the phone connected; the keyring prompt at boot is
-  fixed (blank keyring password), recheck after reboot. Not yet proven: the same with only
+  fixed (blank keyring password; confirmed on reboot). Not yet proven: the same with only
   the hotspot around (home Wi-Fi has priority, so test away from home).
 - **Outdoor drives 2026-11-28 (concrete, 2-20 s at speed 70):** metered
   exposure holds in even shade, but frames blow out going shade -> sun and
