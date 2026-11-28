@@ -160,9 +160,13 @@ other pictures if needed
   boxes trash (red) vs natural prompts (green) into data/detect/. First indoor
   scene (wood floor, zip ties, tennis ball, leaves): OWLv2 base 19 s/frame on
   the Pi, found the ball (0.62) and all 3 leaves, but called zip ties
-  "twig"; YOLO-World v2-s 3.4 s, found nothing above 0.05. Next: real beach
-  frames and a small hand-labelled set; try Grounding DINO; at 19 s OWLv2
-  only fits if run on new-ground frames only or on the laptop.
+  "twig"; YOLO-World v2-s 3.4 s, found nothing above 0.05; Grounding DINO
+  base 32 s, leaves 0.41-0.43, zip ties as "cable tie" but only 0.11-0.17,
+  ball mislabelled "cigarette butt" (still trash), duplicate boxes. SAM 3
+  (`--model sam3`) written, untested: HF token saved on the Pi but the
+  facebook/sam3 license isn't approved yet (403). Next: real beach frames
+  and a small hand-labelled set. All are slow on the Pi: run only on
+  new-ground frames, or on the laptop.
 - **Watch: flaky I2C** between Uno and driver. 2026-11-25: `ERR I2C` at
   startup, then a lost stop left the robot driving forward after DONE TARGET
   until a new connection reset the Uno. Firmware v5 retries stops and

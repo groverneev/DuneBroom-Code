@@ -5,6 +5,8 @@ Needs the ML venv on the Pi (~/dbml: torch, transformers, ultralytics):
 
     ~/dbml/bin/python tools/detect_trial.py --model owlv2 data/detect/scenes/*.jpg
     ~/dbml/bin/python tools/detect_trial.py --model yoloworld --thresh 0.05 IMG...
+    models: owlv2, yoloworld, gdino (Grounding DINO base), sam3 (gated: needs
+    a Hugging Face token with the SAM 3 license accepted, in ~/.cache/huggingface/token)
 
 Natural things (shells, leaves, stones...) are prompted too, so the model can
 call them that instead of forcing them into a trash class; only trash
@@ -68,7 +70,65 @@ def yoloworld(weights: str = "yolov8s-worldv2.pt", imgsz: int = 1280):
     return run
 
 
-MODELS = {"owlv2": owlv2, "yoloworld": yoloworld}
+def gdino(model_id: str = "IDEA-Research/grounding-dino-base"):
+    import torch
+    from PIL import Image
+    from transformers import AutoModelForZeroShotObjectDetection, AutoProcessor
+    proc = AutoProcessor.from_pretrained(model_id)
+    model = AutoModelForZeroShotObjectDetection.from_pretrained(model_id).eval()
+    labels = TRASH + NATURAL
+    text = ". ".join(labels) + "."      # Grounding DINO takes one prompt: lower-case phrases ending in "."
+
+    def run(bgr: np.ndarray, thresh: float):
+        img = Image.fromarray(cv2.cvtColor(bgr, cv2.COLOR_BGR2RGB))
+        inputs = proc(images=img, text=text, return_tensors="pt")
+        with torch.no_grad():
+            out = model(**inputs)
+        res = proc.post_process_grounded_object_detection(
+            out, inputs.input_ids, threshold=thresh, text_threshold=thresh,
+            target_sizes=[img.size[::-1]])[0]
+        names = res.get("text_labels", res["labels"])
+        # A box's text can be a fragment or merge of phrases; map it to the prompt it overlaps most.
+        return [(closest_label(str(n), labels), float(s), [float(v) for v in b])
+                for n, s, b in zip(names, res["scores"], res["boxes"])]
+    return run
+
+
+def closest_label(text: str, labels: list[str]) -> str:
+    if text in labels:
+        return text
+    words = set(text.split())
+    return max(labels, key=lambda l: len(words & set(l.split())) / len(set(l.split())))
+
+
+def sam3(model_id: str = "facebook/sam3"):
+    """One pass per prompt (SAM 3 takes a single concept at a time); the image
+    encoder runs once and is reused for every prompt."""
+    import torch
+    from PIL import Image
+    from transformers import Sam3Model, Sam3Processor
+    proc = Sam3Processor.from_pretrained(model_id)
+    model = Sam3Model.from_pretrained(model_id).eval()
+    labels = TRASH + NATURAL
+
+    def run(bgr: np.ndarray, thresh: float):
+        img = Image.fromarray(cv2.cvtColor(bgr, cv2.COLOR_BGR2RGB))
+        img_inputs = proc(images=img, return_tensors="pt")
+        dets = []
+        with torch.no_grad():
+            vision = model.get_vision_features(pixel_values=img_inputs.pixel_values)
+            for label in labels:
+                t = proc(text=label, return_tensors="pt")
+                out = model(vision_embeds=vision, **t)
+                res = proc.post_process_instance_segmentation(
+                    out, threshold=thresh, mask_threshold=0.5,
+                    target_sizes=img_inputs.get("original_sizes").tolist())[0]
+                dets += [(label, float(s), [float(v) for v in b]) for s, b in zip(res["scores"], res["boxes"])]
+        return dets
+    return run
+
+
+MODELS = {"owlv2": owlv2, "yoloworld": yoloworld, "gdino": gdino, "sam3": sam3}
 
 
 def nms_by_box(dets, iou: float = 0.5):

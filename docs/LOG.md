@@ -17,7 +17,9 @@ commits and `AGENTS.md`.
   steering, a pre-run check, safe stop if the laptop link drops, Wi-Fi power
   saving off.
 - First trash-detector try on the Pi with a test scene: OWLv2 found the ball
-  and leaves but mistook zip ties for twigs; YOLO-World found nothing.
+  and leaves but mistook zip ties for twigs; YOLO-World found nothing;
+  Grounding DINO spotted the zip ties as trash but weakly. SAM 3 waits on
+  access approval.
 
 ## 2026-11-27 — ~2 h
 - Fitted the Pi 5 Active Cooler; the stress test now passes with no
