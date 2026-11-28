@@ -16,9 +16,13 @@ commits and `AGENTS.md`.
   gyro arrives.
 - Tried eight trash detectors on a test scene; YOLOE is the lead, thin
   black plastic fools them all, SAM 3 awaits access approval.
-- Field setup: pre-run check, safe stop if the link drops, both phone
-  hotspots saved, SSH over the Pixel hotspot works. The T3 app now opens
-  on the Pi at boot (no monitor needed), so the phone can reach it.
+- Field setup: pre-run check, safe stop if the link drops.
+- Big step on reaching the Pi remotely, so the field needs only a phone:
+  SSH from the laptop set up again, both phone hotspots saved (SSH over
+  the Pixel works), Wi-Fi power saving off. T3 Code runs on the Pi and is
+  reachable from the phone through T3 Connect (the agent works on the Pi
+  and pushes from there); the T3 app now opens at boot with no monitor,
+  and AnyDesk on the phone shows the Pi's desktop.
 
 ## 2026-11-27 — ~2 h
 - Fitted the Pi 5 Active Cooler; the stress test now passes with no
