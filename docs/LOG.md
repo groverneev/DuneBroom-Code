@@ -4,7 +4,7 @@ One short entry per day, newest at the top: approximate hours, then a few
 high-level bullets on what was done, found and decided. Details live in
 commits and `AGENTS.md`.
 
-## 2026-11-28 — ~2 h
+## 2026-11-28 — ~4 h
 - Calibrated the camera: 27 cm up, level, each photo covers 37 x 21 cm of
   ground at 0.19 mm per pixel. Tilting the paper board didn't work (it bent),
   so the lens fit uses flat photos plus a tape-measured height instead.
