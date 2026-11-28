@@ -75,7 +75,9 @@ other pictures if needed
   `t3 status` shows T3 Connect on). No background service (`t3 up`): the
   app owns the server. Always headless: `video=HDMI-A-1:1920x1080@60D` in
   cmdline.txt forces a display, so the desktop runs with no monitor; view
-  it with AnyDesk from the phone. Needs internet through the hotspot for the
+  it with AnyDesk from the phone. The login keyring has a blank password
+  (2026-11-28) so it unlocks at autologin; otherwise a password prompt
+  blocks T3 at boot (tokens are unencrypted on the SD card). Needs internet through the hotspot for the
   agent. Sudo: ask for the password with a private secret card, use `sudo -S`.
 - `tools/drive_capture.py --seconds S [--speed P]` drives straight while
   recording (moves motors: user confirms first);
@@ -238,7 +240,8 @@ other pictures if needed
   (autostart entry; the background service was never actually installed),
   T3 Connect on, project "DuneBroom (rover)" added, Pixel hotspot saved.
   Cold boot works (2026-11-28, headless, on home Wi-Fi): app up 9 s after
-  boot, thread from the phone connected. Not yet proven: the same with only
+  boot, thread from the phone connected; the keyring prompt at boot is
+  fixed (blank keyring password), recheck after reboot. Not yet proven: the same with only
   the hotspot around (home Wi-Fi has priority, so test away from home).
 - **Outdoor drives 2026-11-28 (concrete, 2-20 s at speed 70):** metered
   exposure holds in even shade, but frames blow out going shade -> sun and

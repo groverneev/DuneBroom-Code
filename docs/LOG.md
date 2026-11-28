@@ -22,7 +22,8 @@ commits and `AGENTS.md`.
   the Pixel works), Wi-Fi power saving off. T3 Code runs on the Pi and is
   reachable from the phone through T3 Connect (the agent works on the Pi
   and pushes from there); the T3 app now opens at boot with no monitor,
-  and AnyDesk on the phone shows the Pi's desktop.
+  and AnyDesk on the phone shows the Pi's desktop. A cold boot connected
+  from the phone; removed the keyring password prompt that blocked T3.
 
 ## 2026-11-27 — ~2 h
 - Fitted the Pi 5 Active Cooler; the stress test now passes with no
