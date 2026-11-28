@@ -78,7 +78,12 @@ other pictures if needed
   temperature and disk before a run (no motors).
 - Pi sudo needs the user's password (ask via a private secret card). Wi-Fi
   power saving is off (`/etc/NetworkManager/conf.d/wifi-powersave-off.conf`).
-  Known Wi-Fi: home only; add the phone hotspot before field trips.
+  Wi-Fi: home (`marketwizard`, priority 0) and the user's iPhone hotspot
+  (connection `hotspot`, priority -1, added 2026-11-28) for the field. The
+  iPhone only advertises while its Personal Hotspot screen is open; if the
+  Pi doesn't join, turn on Maximize Compatibility. In the field, if the
+  laptop isn't on the hotspot, reach the Pi through the T3 linked
+  environment instead of SSH.
 - Tests: `python3 tests/test_gyro.py`, `tests/test_survey.py`, `tests/test_ground_shift.py`
   (no pytest). The laptop has pyserial and opencv-python-headless (installed
   2026-11-28), so they also run there.
@@ -202,6 +207,11 @@ other pictures if needed
   10.5 V) for both starting and stopping.
 - **Watch: Wi-Fi drops:** the Pi fell off Wi-Fi for a few minutes on
   2026-11-27 without rebooting; power saving turned off 2026-11-28.
+- **Field trip pending (planned 2026-11-28):** first sand session, in order:
+  `preflight.py`, hand-push `ground_shift.py live` ~1 m along a tape, small
+  survey in tmux (`survey.py run --width 1 --length 2 --no-gyro --label
+  sand1`, user confirms in person), `capture.py --snapshot` over real trash
+  and shells for the detector set. Then replay ground shift on the survey.
 - **Blocked:** nothing.
 - **PiPower 5 installed (2026-11-22):** power side passes. Under 4-core
   stress on the 96 W charger: no undervoltage, source stays external, battery

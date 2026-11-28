@@ -3,3 +3,7 @@ __pycache__/
 .venv/
 logs/
 data/
+# model weights downloaded by tools/detect_trial.py
+*.pt
+*.ts
+weights/
