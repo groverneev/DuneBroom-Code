@@ -71,7 +71,14 @@ other pictures if needed
   the ground from images alone; `tools/power.py` shows both batteries; `tools/diag_i2c_wiggle.py`
   hunts loose Uno-driver wires.
 - `tools/survey.py plan|run --width W --length L` (metres) plans/runs a
-  survey; `run --dry-run` uses the simulated rover (`rover/sim.py`).
+  survey; `run --dry-run` uses the simulated rover (`rover/sim.py`);
+  `--no-gyro` steers by encoders only. A dropped SSH session stops it cleanly
+  (motors stop, summary saved); run it inside `tmux` to survive drops.
+  `tools/preflight.py` checks Arduino, batteries, camera, ground texture,
+  temperature and disk before a run (no motors).
+- Pi sudo needs the user's password (ask via a private secret card). Wi-Fi
+  power saving is off (`/etc/NetworkManager/conf.d/wifi-powersave-off.conf`).
+  Known Wi-Fi: home only; add the phone hotspot before field trips.
 - Tests: `python3 tests/test_gyro.py`, `tests/test_survey.py`, `tests/test_ground_shift.py`
   (no pytest). The laptop has pyserial and opencv-python-headless (installed
   2026-11-28), so they also run there.
@@ -166,12 +173,15 @@ other pictures if needed
   saves frames.csv with pose/heading/phase/lane per frame, events.jsonl and
   summary.json under `data/surveys/`. Dry runs end within ~3 cm of the
   planned line. To measure: `[survey] camera_ahead_mm`. Stopping every
-  segment may be slow/jerky: revisit after the blur test.
+  segment may be slow/jerky: revisit after the blur test. `--no-gyro`
+  (2026-11-28) for driving before the BNO055 is fitted: simulated 1.5 x 3 m
+  runs complete but end up to ~30 cm off (turn scatter goes unseen); replay
+  ground shift on the frames to see the true path.
 - **Power guards:** `rover/power.py` reads Pi % and motor pack V; PowerGuard
   is ready for the survey runner: one minimum per battery (Pi 12 %, motor
   10.5 V) for both starting and stopping.
 - **Watch: Wi-Fi drops:** the Pi fell off Wi-Fi for a few minutes on
-  2026-11-27 without rebooting; probably Wi-Fi power saving. Disable it if it recurs.
+  2026-11-27 without rebooting; power saving turned off 2026-11-28.
 - **Blocked:** nothing.
 - **PiPower 5 installed (2026-11-22):** power side passes. Under 4-core
   stress on the 96 W charger: no undervoltage, source stays external, battery

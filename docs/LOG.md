@@ -13,6 +13,9 @@ commits and `AGENTS.md`.
 - Wrote ground tracking from the camera alone: it measures how far the
   ground slid and turned between photos. Accurate to well under 1 mm on
   simulated sand; still to check by pushing the robot a measured distance.
+- Got ready for a first survey on sand without the gyro: encoder-only
+  steering, a pre-run check, safe stop if the laptop link drops, Wi-Fi power
+  saving off.
 
 ## 2026-11-27 — ~2 h
 - Fitted the Pi 5 Active Cooler; the stress test now passes with no

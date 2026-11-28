@@ -37,6 +37,24 @@ class TurnReport:
         return self.target - self.final
 
 
+class EncoderYaw:
+    """Stand-in for the IMU when there is none: heading from the track
+    encoders, (left - right) / 2 / ticks_per_degree, clockwise +. It can't
+    see skid-turn scatter (~+-10% on hardwood), so HeadingControl's
+    corrections do nothing with it; it does follow the drift between the
+    tracks on straight runs."""
+
+    def __init__(self, rover):
+        self.rover = rover
+        self.ticks_per_degree = rover.config.ticks_per_degree
+        _, self.left0, self.right0 = rover.encoders()
+
+    @property
+    def yaw(self) -> float:
+        _, left, right = self.rover.encoders()
+        return ((left - self.left0) - (right - self.right0)) / 2 / self.ticks_per_degree
+
+
 class HeadingControl:
     """rover: rover.Rover (turn_deg, drive_mm); imu: anything with a `.yaw`."""
 

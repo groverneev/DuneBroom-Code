@@ -19,7 +19,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 import rover.heading as heading_mod  # noqa: E402
 from rover.capture import Recorder  # noqa: E402
-from rover.heading import HeadingControl  # noqa: E402
+from rover.heading import EncoderYaw, HeadingControl  # noqa: E402
 from rover.sim import SimRover  # noqa: E402
 from rover.survey import SurveyRunner, SurveySettings, make_plan  # noqa: E402
 
@@ -69,6 +69,21 @@ def test_sim_runs_end_on_the_last_lane():
                 x_end, _, y_end = plan.track(plan.lanes[-1])
                 assert abs(sim.x - x_end) < 80, (side, ahead, seed, sim.x, x_end)
                 assert abs(sim.y - y_end) < 150, (side, ahead, seed, sim.y, y_end)
+
+
+def test_no_gyro_runs():
+    """Encoder-only heading (gyro not fitted yet): completes, but skid-turn
+    scatter goes unseen, so the true path wanders. Prints how far."""
+    for seed in range(3):
+        plan = make_plan(1500, 3000, S)
+        sim = SimRover(seed=seed)
+        imu = EncoderYaw(sim)
+        with tempfile.TemporaryDirectory() as d:
+            summary = SurveyRunner(plan, sim, imu, HeadingControl(sim, imu), Path(d)).run()
+        assert summary["status"] == "complete", summary["status"]
+        x_end, _, y_end = plan.track(plan.lanes[-1])
+        print(f"  no gyro, seed {seed}: ends ({sim.x - x_end:+.0f}, {sim.y - y_end:+.0f}) mm "
+              f"off the plan, true yaw {sim.yaw:+.1f} deg vs encoders {imu.yaw:+.1f}")
 
 
 def test_recorder_extra_columns():
