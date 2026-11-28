@@ -79,7 +79,8 @@ other pictures if needed
 - Pi sudo needs the user's password (ask via a private secret card). Wi-Fi
   power saving is off (`/etc/NetworkManager/conf.d/wifi-powersave-off.conf`).
   Wi-Fi: home (`marketwizard`, priority 0) and the user's iPhone hotspot
-  (connection `hotspot`, priority -1, added 2026-11-28) for the field. The
+  (connection `hotspot`, priority -1, added 2026-11-28) and the Pixel hotspot
+  (`pixel`, SSID `Pixel_5070`, priority -1; SSH by name works on it) for the field. The
   iPhone only advertises while its Personal Hotspot screen is open; if the
   Pi doesn't join, turn on Maximize Compatibility. In the field, if the
   laptop isn't on the hotspot, reach the Pi through the T3 linked
@@ -189,8 +190,12 @@ other pictures if needed
   of each motor on D2/D3; `drive --ticks` reached target 1997/2017 on lifted
   tracks), timed open-loop driving, watchdog, Pi<->Uno link.
 - **Capture (roadmap 2) started 2026-11-25:** camera locking and frame
-  capture with odometry work (5 fps, 1080p). Indoors the 8 ms exposure cap
-  forces max gain (noisy); check frames in daylight. Not yet run while driving.
+  capture with odometry work (5 fps, 1080p). 2026-11-28 first capture while
+  driving (2 s at speed 70, 545 mm straight): frames blown out (mean 250/255)
+  and smeared. Cause: the C920 reports a wrong gain on auto (109 when ~0 is
+  right) and the lock copied it. Lock now meters frames to
+  `target_brightness` 120; exposure cap cut 8 ms -> 2 ms (`exposure_max` 20).
+  Indoors that locks at gain ~29, brightness 120. Recheck blur while driving.
 - **Survey runner (roadmap 4) written, simulated only:** `rover/survey.py`
   plans serpentine lanes from the camera footprint (20% side overlap),
   drives them in 500 mm segments steering back onto each lane's line by

@@ -10,6 +10,9 @@ commits and `AGENTS.md`.
   so the lens fit uses flat photos plus a tape-measured height instead.
 - A 3 x 5 m plot is now 10 lanes, about 6 minutes of driving.
 - Hot glued the camera in place; a recheck afterwards matched the calibration.
+- Pi can now be reached over the Pixel phone hotspot (SSH from the laptop works).
+- First drive with the camera recording: photos came out white and blurry;
+  fixed how the camera locks its brightness and shortened the exposure.
 - Wrote ground tracking from the camera alone: it measures how far the
   ground slid and turned between photos. Accurate to well under 1 mm on
   simulated sand; still to check by pushing the robot a measured distance.

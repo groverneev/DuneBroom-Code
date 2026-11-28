@@ -2,9 +2,13 @@
 
 Surveys need every frame to look the same, so the camera's automatic focus,
 exposure and white balance are locked: the camera runs on auto for a few
-seconds to settle on the current scene, then those values are read back and
-set as fixed manual values. Exposure is capped at `exposure_max` so frames
-taken while driving aren't smeared; the lost brightness is made up with gain.
+seconds to settle on the current scene, then focus, white balance and
+exposure are read back and set as fixed manual values. Exposure is capped at
+`exposure_max` so frames taken while driving aren't smeared. Gain is then
+set by measuring frames until their mean brightness reaches
+`target_brightness` (if even gain 0 is too bright, exposure is shortened):
+the gain the C920 reports while on auto is not the gain it uses (it read 109
+for a scene that gain 0 already exposed well), so copying it blew frames out.
 
 Controls go through v4l2-ctl because OpenCV's UVC control mapping is
 unreliable. Units are the camera's own: exposure in 100 us, focus 0-250.
@@ -39,6 +43,7 @@ class CameraConfig:
     fps: int
     settle_s: float
     exposure_max: int
+    target_brightness: int     # mean grey level 0-255 the lock aims for
     focus: int | None          # None = take the autofocus value at lock time
     jpeg_quality: int
 
@@ -50,7 +55,8 @@ class LockedSettings:
     focus: int
     white_balance: int
     auto_exposure: int
-    auto_gain: int
+    auto_gain: int             # as reported on auto; not used (see top)
+    brightness: float          # measured mean grey level after locking
 
 
 def load_camera_config(path: str | Path = DEFAULT_CONFIG_PATH) -> CameraConfig:
@@ -64,6 +70,7 @@ def load_camera_config(path: str | Path = DEFAULT_CONFIG_PATH) -> CameraConfig:
         fps=int(cam["fps"]),
         settle_s=float(cam["settle_s"]),
         exposure_max=int(cam["exposure_max"]),
+        target_brightness=int(cam.get("target_brightness", 120)),
         focus=focus if focus >= 0 else None,
         jpeg_quality=int(cam["jpeg_quality"]),
     )
@@ -126,13 +133,6 @@ class Camera:
         while time.monotonic() < end:
             self._grab()
         auto = self._get("exposure_time_absolute", "gain", "focus_absolute", "white_balance_temperature")
-        exposure = max(3, min(auto["exposure_time_absolute"], self.config.exposure_max))
-        gain = auto["gain"]
-        if exposure < auto["exposure_time_absolute"]:
-            # Shorter exposure than auto wanted: raise gain to roughly keep the
-            # brightness (gain isn't linear, so this is approximate).
-            ratio = auto["exposure_time_absolute"] / exposure
-            gain = min(255, round(max(gain, 32) * ratio))
         focus = self.config.focus if self.config.focus is not None else auto["focus_absolute"]
         self._set(
             auto_exposure=MANUAL_EXPOSURE,
@@ -140,12 +140,8 @@ class Camera:
             focus_automatic_continuous=0,
             white_balance_automatic=0,
         )
-        self._set(
-            exposure_time_absolute=exposure,
-            gain=gain,
-            focus_absolute=focus,
-            white_balance_temperature=auto["white_balance_temperature"],
-        )
+        self._set(focus_absolute=focus, white_balance_temperature=auto["white_balance_temperature"])
+        exposure, gain, brightness = self._meter(max(3, min(auto["exposure_time_absolute"], self.config.exposure_max)))
         self.settings = LockedSettings(
             exposure=exposure,
             gain=gain,
@@ -153,11 +149,41 @@ class Camera:
             white_balance=auto["white_balance_temperature"],
             auto_exposure=auto["exposure_time_absolute"],
             auto_gain=auto["gain"],
+            brightness=round(brightness, 1),
         )
-        # Drop frames taken before the new settings applied.
-        for _ in range(5):
-            self._grab()
         return self.settings
+
+    def _meter(self, exposure: int) -> tuple[int, int, float]:
+        """Least gain (at `exposure`) that reaches the target brightness; if
+        gain 0 is already too bright, the exposure that gets closest instead.
+        Returns (exposure, gain, measured brightness)."""
+        target = self.config.target_brightness
+        if self._brightness(exposure, 0) >= target:
+            lo, hi = 3, exposure           # bright(lo) <= target <= bright(hi), roughly
+            while hi - lo > 1:
+                mid = (lo + hi) // 2
+                if self._brightness(mid, 0) >= target:
+                    hi = mid
+                else:
+                    lo = mid
+            exposure, gain = min((lo, hi), key=lambda e: abs(self._brightness(e, 0) - target)), 0
+        else:
+            lo, hi = 0, 255
+            while hi - lo > 1:
+                mid = (lo + hi) // 2
+                if self._brightness(exposure, mid) >= target:
+                    hi = mid
+                else:
+                    lo = mid
+            gain = min((lo, hi), key=lambda g: abs(self._brightness(exposure, g) - target))
+        return exposure, gain, self._brightness(exposure, gain)
+
+    def _brightness(self, exposure: int, gain: int) -> float:
+        """Mean grey level of a frame taken at these settings."""
+        self._set(exposure_time_absolute=exposure, gain=gain)
+        for _ in range(4):                 # frames already in flight use the old settings
+            self._grab()
+        return float(cv2.cvtColor(self._grab(), cv2.COLOR_BGR2GRAY).mean())
 
     def settings_dict(self) -> dict:
         return {"config": asdict(self.config), "locked": asdict(self.settings) if self.settings else None}

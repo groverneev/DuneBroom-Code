@@ -63,7 +63,7 @@ def main() -> None:
         gray = cv2.cvtColor(b, cv2.COLOR_BGR2GRAY)
         mean, clipped = float(gray.mean()), float((gray >= 250).mean())
         exposure_ok = 40 <= mean <= 210 and clipped < 0.05
-        report(exposure_ok, "camera", f"exposure {s.exposure} (auto wanted {s.auto_exposure}), gain {s.gain}, "
+        report(exposure_ok, "camera", f"exposure {s.exposure} (auto wanted {s.auto_exposure}), gain {s.gain} (locked at brightness {s.brightness:.0f}), "
                                       f"brightness {mean:.0f}/255, {clipped:.0%} blown out; view in data/preflight.jpg")
         shift = ShiftEstimator(CameraModel.load()).estimate_frames(a, b)
         report(shift.response >= 0.1, "texture", f"frame-to-frame match {shift.response:.2f} "

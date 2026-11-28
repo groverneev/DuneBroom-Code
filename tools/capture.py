@@ -33,7 +33,7 @@ def main() -> None:
     out = new_capture_dir(args.label or ("snapshot" if args.snapshot else ""))
     with Camera() as cam:
         s = cam.settings
-        print(f"locked: exposure={s.exposure} (auto wanted {s.auto_exposure}) gain={s.gain} "
+        print(f"locked: exposure={s.exposure} (auto wanted {s.auto_exposure}) gain={s.gain} brightness={s.brightness} "
               f"focus={s.focus} white_balance={s.white_balance}K")
         if args.snapshot:
             _, frame = cam.read()

@@ -44,9 +44,12 @@ height = 1080
 fps = 30
 # Auto exposure/focus/white balance run this long, then are frozen.
 settle_s = 3.0
-# Exposure cap in 100 us units. At drive speed 70 (~280 mm/s) 80 = 8 ms
-# = ~2 mm of smear. Indoors auto wants ~330, so frames come out dark/noisy.
-exposure_max = 80
+# Exposure cap in 100 us units. At drive speed 70 (~280 mm/s) 20 = 2 ms
+# = ~0.6 mm (3 px) of smear; 8 ms smeared frames badly (2026-11-28). Gain
+# makes up the brightness (indoors that means noise).
+exposure_max = 20
+# Mean grey level the lock aims for by measuring frames (0-255).
+target_brightness = 120
 # -1 = use the autofocus value at lock time; else 0-250 (C920: 45 at ~floor).
 focus = 45    # fixed for the lens calibration (autofocus picked 40-45 at 262 mm)
 jpeg_quality = 90
