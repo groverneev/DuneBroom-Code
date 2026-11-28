@@ -67,7 +67,8 @@ other pictures if needed
   the phone, through T3 Connect, to the Pi's own T3 environment, project
   "DuneBroom (rover)" at `~/DuneBroom-Code`. Then the agent runs **on the
   Pi**: run commands directly (no `ssh dunebroom`), read frames straight
-  from `data/`, commit and push from the Pi (git push works there). Field
+  from `data/`, commit and push from the Pi (git uses `gh` for GitHub credentials, set
+  with `gh auth setup-git`; without it a push hangs after a reboot). Field
   setup: turn on the phone hotspot, power the Pi; it joins the hotspot and
   opens the T3 desktop app at boot (desktop autologin; the app is started by
   `~/.config/autostart/t3code.desktop` and runs the server + T3 Connect;
