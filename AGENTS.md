@@ -154,6 +154,15 @@ other pictures if needed
   ground gives response < 0.05 (counted as weak, pose held). Next: push the
   rover by hand a taped distance (`live`) to find which image direction is
   forward and check the scale; then replay a driven capture vs encoders.
+- **Detector trial (roadmap 6) started 2026-11-28:** ML venv on the Pi at
+  `~/dbml` (system site packages + torch 2.15 CPU, transformers, ultralytics);
+  `~/dbml/bin/python tools/detect_trial.py --model owlv2|yoloworld IMG...`
+  boxes trash (red) vs natural prompts (green) into data/detect/. First indoor
+  scene (wood floor, zip ties, tennis ball, leaves): OWLv2 base 19 s/frame on
+  the Pi, found the ball (0.62) and all 3 leaves, but called zip ties
+  "twig"; YOLO-World v2-s 3.4 s, found nothing above 0.05. Next: real beach
+  frames and a small hand-labelled set; try Grounding DINO; at 19 s OWLv2
+  only fits if run on new-ground frames only or on the laptop.
 - **Watch: flaky I2C** between Uno and driver. 2026-11-25: `ERR I2C` at
   startup, then a lost stop left the robot driving forward after DONE TARGET
   until a new connection reset the Uno. Firmware v5 retries stops and

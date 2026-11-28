@@ -16,6 +16,8 @@ commits and `AGENTS.md`.
 - Got ready for a first survey on sand without the gyro: encoder-only
   steering, a pre-run check, safe stop if the laptop link drops, Wi-Fi power
   saving off.
+- First trash-detector try on the Pi with a test scene: OWLv2 found the ball
+  and leaves but mistook zip ties for twigs; YOLO-World found nothing.
 
 ## 2026-11-27 — ~2 h
 - Fitted the Pi 5 Active Cooler; the stress test now passes with no
