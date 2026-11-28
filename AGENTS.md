@@ -78,7 +78,7 @@ other pictures if needed
   it with AnyDesk from the phone. The login keyring has a blank password
   (2026-11-28) so it unlocks at autologin; otherwise a password prompt
   blocks T3 at boot (tokens are unencrypted on the SD card). Needs internet through the hotspot for the
-  agent. Sudo: ask for the password with a private secret card, use `sudo -S`.
+  agent. Sudo needs no password (below).
 - `tools/drive_capture.py --seconds S [--speed P]` drives straight while
   recording (moves motors: user confirms first);
   `tools/contact_sheet.py data/captures/<run>` makes labelled sheets for
@@ -97,7 +97,8 @@ other pictures if needed
   (motors stop, summary saved); run it inside `tmux` to survive drops.
   `tools/preflight.py` checks Arduino, batteries, camera, ground texture,
   temperature and disk before a run (no motors).
-- Pi sudo needs the user's password (ask via a private secret card). Wi-Fi
+- Pi sudo needs no password (`/etc/sudoers.d/010_groverneev-nopasswd`,
+  2026-11-28; delete it to undo). The login password is unchanged. Wi-Fi
   power saving is off (`/etc/NetworkManager/conf.d/wifi-powersave-off.conf`).
   Wi-Fi: home (`marketwizard`, priority 0) and the user's iPhone hotspot
   (connection `hotspot`, priority -1, added 2026-11-28) and the Pixel hotspot
