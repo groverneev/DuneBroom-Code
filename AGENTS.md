@@ -236,8 +236,9 @@ other pictures if needed
 - **Phone-only control set up 2026-11-28:** T3 desktop app opens at login
   (autostart entry; the background service was never actually installed),
   T3 Connect on, project "DuneBroom (rover)" added, Pixel hotspot saved.
-  Not yet proven: a cold boot with only the hotspot around, then a thread
-  from the phone.
+  Cold boot works (2026-11-28, headless, on home Wi-Fi): app up 9 s after
+  boot, thread from the phone connected. Not yet proven: the same with only
+  the hotspot around (home Wi-Fi has priority, so test away from home).
 - **Outdoor drives 2026-11-28 (concrete, 2-20 s at speed 70):** metered
   exposure holds in even shade, but frames blow out going shade -> sun and
   go dark on dark soil (lock is once per run): re-lock between survey
