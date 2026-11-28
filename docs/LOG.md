@@ -13,6 +13,10 @@ commits and `AGENTS.md`.
 - Pi can now be reached over the Pixel phone hotspot (SSH from the laptop works).
 - First drive with the camera recording: photos came out white and blurry;
   fixed how the camera locks its brightness and shortened the exposure.
+- Drove 2 to 20 s outside with the camera on and counted trash by eye
+  (5-7 items per 5.6 m run). Sun/shade changes and camera shake are next.
+- Set up phone-only control: T3 on the Pi starts at boot and is reachable
+  from the phone through the hotspot.
 - Wrote ground tracking from the camera alone: it measures how far the
   ground slid and turned between photos. Accurate to well under 1 mm on
   simulated sand; still to check by pushing the robot a measured distance.

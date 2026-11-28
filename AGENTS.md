@@ -62,7 +62,23 @@ other pictures if needed
 
 ## Working on the robot
 
-- Code is written on the laptop, pushed to `main`, then `git pull` on the Pi.
+- **Two ways in.** (1) Laptop: code written there, pushed to `main`, then
+  `git pull` on the Pi over SSH (below). (2) Phone only (field): T3 Code on
+  the phone, through T3 Connect, to the Pi's own T3 environment, project
+  "DuneBroom (rover)" at `~/DuneBroom_Code`. Then the agent runs **on the
+  Pi**: run commands directly (no `ssh dunebroom`), read frames straight
+  from `data/`, commit and push from the Pi (git push works there). Field
+  setup: turn on the phone hotspot, power the Pi; it joins the hotspot and
+  starts T3 at boot (`t3code.service`, user service, linger on; `t3 status`
+  shows service + T3 Connect). Needs internet through the hotspot for the
+  agent. If the desktop T3 app is open on the Pi it owns the server and the
+  service waits; either works. Sudo: ask for the password with a private
+  secret card, use `sudo -S`.
+- `tools/drive_capture.py --seconds S [--speed P]` drives straight while
+  recording (moves motors: user confirms first);
+  `tools/contact_sheet.py data/captures/<run>` makes labelled sheets for
+  looking through frames (count trash by eye: ground slides top to bottom
+  when driving forward, an item stays in view ~4 frames at 5 fps).
 - `tools/capture.py` saves locked frames + odometry to `data/captures/`
   (gitignored); `tools/camera_cal.py` calibrates the camera with
   `docs/checkerboard_25mm.pdf`; `tools/live_view.py` streams the camera to
@@ -83,8 +99,7 @@ other pictures if needed
   (`pixel`, SSID `Pixel_5070`, priority -1; SSH by name works on it) for the field. The
   iPhone only advertises while its Personal Hotspot screen is open; if the
   Pi doesn't join, turn on Maximize Compatibility. In the field, if the
-  laptop isn't on the hotspot, reach the Pi through the T3 linked
-  environment instead of SSH.
+  laptop isn't on the hotspot, use T3 on the phone (above) instead of SSH.
 - Tests: `python3 tests/test_gyro.py`, `tests/test_survey.py`, `tests/test_ground_shift.py`
   (no pytest). The laptop has pyserial and opencv-python-headless (installed
   2026-11-28), so they also run there.
@@ -92,9 +107,8 @@ other pictures if needed
   documented at the top of the sketch). `tools/rover_cli.py` and
   `tools/diag_*.py` test motion.
 - Laptop agents reach the Pi by SSH: `ssh dunebroom` (laptop `~/.ssh/config`,
-  key `~/.ssh/dunebroom_pi`, host `neev-rpi5-green.local`). The user chose SSH
-  over the T3 linked environment (`7f7b1199-3089-4593-bf7a-705316869cf1`),
-  which remains a fallback. The user watches motor tests in person and reports what moved.
+  key `~/.ssh/dunebroom_pi`, host `neev-rpi5-green.local`; set up again
+  2026-11-28). The Pi's T3 environment is `7f7b1199-3089-4593-bf7a-705316869cf1`. The user watches motor tests in person and reports what moved.
 - Track wiring and calibration live in `config/rover.toml`; recalibrating
   never needs a reflash (firmware works in encoder ticks).
 
@@ -217,6 +231,17 @@ other pictures if needed
   survey in tmux (`survey.py run --width 1 --length 2 --no-gyro --label
   sand1`, user confirms in person), `capture.py --snapshot` over real trash
   and shells for the detector set. Then replay ground shift on the survey.
+- **Phone-only control set up 2026-11-28:** T3 background service on the
+  Pi (starts at boot, T3 Connect on), project "DuneBroom (rover)" added,
+  Pixel hotspot saved. Not yet proven: a cold boot with only the hotspot
+  around, then a thread from the phone.
+- **Outdoor drives 2026-11-28 (concrete, 2-20 s at speed 70):** metered
+  exposure holds in even shade, but frames blow out going shade -> sun and
+  go dark on dark soil (lock is once per run): re-lock between survey
+  segments. Blur while moving: sharpness ~250 vs ~1100 still (camera shake
+  more than motion; speed 60 barely helped). Open-loop drift: left track
+  ~4% more ticks (1,000-1,200 over 5.6 m). Hand counts: 5-7 items over
+  ~2.1 m² per 20 s run (paper scraps, zip ties, lemon half, wrapper).
 - **Blocked:** nothing.
 - **PiPower 5 installed (2026-11-22):** power side passes. Under 4-core
   stress on the 96 W charger: no undervoltage, source stays external, battery
