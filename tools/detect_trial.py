@@ -5,8 +5,10 @@ Needs the ML venv on the Pi (~/dbml: torch, transformers, ultralytics):
 
     ~/dbml/bin/python tools/detect_trial.py --model owlv2 data/detect/scenes/*.jpg
     ~/dbml/bin/python tools/detect_trial.py --model yoloworld --thresh 0.05 IMG...
-    models: owlv2, yoloworld, gdino (Grounding DINO base), sam3 (gated: needs
-    a Hugging Face token with the SAM 3 license accepted, in ~/.cache/huggingface/token)
+    models: owlv2, yoloworld, yoloe, yoloe-pf (prompt-free: names what it
+    sees), gdino (Grounding DINO base), llmdet, mmgdino (MM-Grounding-DINO),
+    litter (YOLOv8n trained on litter), sam3 (gated: needs a Hugging
+    Face token with the SAM 3 license accepted, in ~/.cache/huggingface/token)
 
 Natural things (shells, leaves, stones...) are prompted too, so the model can
 call them that instead of forcing them into a trash class; only trash
@@ -32,6 +34,14 @@ TRASH = ["bottle cap", "cigarette butt", "plastic wrapper", "plastic straw", "pi
          "plastic bag", "paper label", "aluminium can", "plastic bottle", "rope or string", "foam piece",
          "cable tie", "ball"]
 NATURAL = ["leaf", "seashell", "stone", "twig", "seaweed"]
+# Words that make a free-form label (prompt-free models) count as trash.
+TRASH_WORDS = {"cap", "cigarette", "butt", "wrapper", "straw", "plastic", "bag", "label", "can", "bottle",
+               "rope", "string", "foam", "tie", "ball", "litter", "trash", "garbage", "packet", "wrapping",
+               "lid", "cup", "container", "styrofoam", "net", "glove", "mask", "balloon", "tin", "carton"}
+
+
+def is_trash(label: str) -> bool:
+    return label in TRASH or (label not in NATURAL and bool(TRASH_WORDS & set(label.lower().split())))
 
 
 def owlv2(model_id: str = "google/owlv2-base-patch16-ensemble"):
@@ -71,6 +81,7 @@ def yoloworld(weights: str = "yolov8s-worldv2.pt", imgsz: int = 1280):
 
 
 def gdino(model_id: str = "IDEA-Research/grounding-dino-base"):
+    """Grounding DINO and its retrained descendants (LLMDet, MM-Grounding-DINO)."""
     import torch
     from PIL import Image
     from transformers import AutoModelForZeroShotObjectDetection, AutoProcessor
@@ -128,7 +139,50 @@ def sam3(model_id: str = "facebook/sam3"):
     return run
 
 
-MODELS = {"owlv2": owlv2, "yoloworld": yoloworld, "gdino": gdino, "sam3": sam3}
+def yoloe(weights: str = "yoloe-11l-seg.pt", imgsz: int = 1280):
+    from ultralytics import YOLOE
+    model = YOLOE(weights)
+    labels = TRASH + NATURAL
+    model.set_classes(labels, model.get_text_pe(labels))
+
+    def run(bgr: np.ndarray, thresh: float):
+        r = model.predict(bgr, conf=thresh, imgsz=imgsz, verbose=False)[0]
+        return [(labels[int(c)], float(s), [float(v) for v in b])
+                for c, s, b in zip(r.boxes.cls, r.boxes.conf, r.boxes.xyxy)]
+    return run
+
+
+def yoloe_pf(weights: str = "yoloe-11l-seg-pf.pt", imgsz: int = 1280):
+    """Prompt-free: names objects from its own ~4600-word vocabulary."""
+    from ultralytics import YOLOE
+    model = YOLOE(weights)
+
+    def run(bgr: np.ndarray, thresh: float):
+        r = model.predict(bgr, conf=thresh, imgsz=imgsz, verbose=False)[0]
+        return [(r.names[int(c)], float(s), [float(v) for v in b])
+                for c, s, b in zip(r.boxes.cls, r.boxes.conf, r.boxes.xyxy)]
+    return run
+
+
+def litter(repo: str = "esapzoi/litter-detection-yolov8"):
+    """A small YOLOv8 trained on plastic litter (bags, bottles): one class."""
+    from huggingface_hub import hf_hub_download
+    from ultralytics import YOLO
+    model = YOLO(hf_hub_download(repo, "best.pt"))
+
+    def run(bgr: np.ndarray, thresh: float):
+        r = model.predict(bgr, conf=thresh, imgsz=640, verbose=False)[0]
+        return [("litter", float(s), [float(v) for v in b]) for s, b in zip(r.boxes.conf, r.boxes.xyxy)]
+    return run
+
+
+MODELS = {
+    "owlv2": owlv2, "yoloworld": yoloworld, "yoloe": yoloe, "yoloe-pf": yoloe_pf, "litter": litter,
+    "gdino": gdino,
+    "llmdet": lambda: gdino("iSEE-Laboratory/llmdet_base"),
+    "mmgdino": lambda: gdino("openmmlab-community/mm_grounding_dino_base_all"),
+    "sam3": sam3,
+}
 
 
 def nms_by_box(dets, iou: float = 0.5):
@@ -152,7 +206,7 @@ def box_iou(a, b) -> float:
 def draw(bgr: np.ndarray, dets) -> np.ndarray:
     out = bgr.copy()
     for label, score, (x0, y0, x1, y1) in dets:
-        colour = (0, 0, 255) if label in TRASH else (0, 200, 0)
+        colour = (0, 0, 255) if is_trash(label) else (0, 200, 0)
         cv2.rectangle(out, (int(x0), int(y0)), (int(x1), int(y1)), colour, 4)
         text = f"{label} {score:.2f}"
         cv2.putText(out, text, (int(x0), max(30, int(y0) - 10)), cv2.FONT_HERSHEY_SIMPLEX, 1.0, (0, 0, 0), 6)
@@ -185,9 +239,9 @@ def main() -> None:
         cv2.imwrite(str(out_dir / f"{name}.jpg"), draw(bgr, dets), [cv2.IMWRITE_JPEG_QUALITY, 85])
         results[name] = {"seconds": round(secs, 2),
                          "detections": [{"label": l, "score": round(s, 3), "box": [round(v) for v in b],
-                                         "trash": l in TRASH} for l, s, b in dets]}
+                                         "trash": is_trash(l)} for l, s, b in dets]}
         found = ", ".join(f"{l} {s:.2f}" for l, s, _ in dets) or "nothing"
-        n_trash = sum(l in TRASH for l, _, _ in dets)
+        n_trash = sum(is_trash(l) for l, _, _ in dets)
         print(f"{name}: {secs:.1f} s, {n_trash} trash: {found}", flush=True)
     (out_dir / "detections.json").write_text(json.dumps(results, indent=2))
     print(f"saved {out_dir}")

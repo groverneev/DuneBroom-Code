@@ -162,7 +162,14 @@ other pictures if needed
   the Pi, found the ball (0.62) and all 3 leaves, but called zip ties
   "twig"; YOLO-World v2-s 3.4 s, found nothing above 0.05; Grounding DINO
   base 32 s, leaves 0.41-0.43, zip ties as "cable tie" but only 0.11-0.17,
-  ball mislabelled "cigarette butt" (still trash), duplicate boxes. SAM 3
+  ball mislabelled "cigarette butt" (still trash), duplicate boxes. Then:
+  YOLOE-11l text prompts 14 s at imgsz 1280, cleanest (ball 0.53, leaves,
+  2 zip ties as "cable tie" 0.2-0.3, missed the long one, no junk boxes);
+  MM-Grounding-DINO base 32 s, ball 0.75 but zip ties "twig"; LLMDet base
+  32 s, similar plus many small boxes; YOLOE prompt-free ("sphere", "tree
+  frog") and the HF litter YOLOv8n (one half-frame box) useless; Florence-2
+  never finished a frame on the Pi (>15 min), dropped. Lead: YOLOE (try
+  imgsz 640 for speed, visual prompts for thin plastic). SAM 3
   (`--model sam3`) written, untested: HF token saved on the Pi but the
   facebook/sam3 license isn't approved yet (403). Next: real beach frames
   and a small hand-labelled set. All are slow on the Pi: run only on
