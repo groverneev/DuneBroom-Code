@@ -5,37 +5,20 @@ high-level bullets on what was done, found and decided. Details live in
 commits and `AGENTS.md`.
 
 ## 2026-11-28 — ~4 h
-- Calibrated the camera: 27 cm up, level, each photo covers 37 x 21 cm of
-  ground at 0.19 mm per pixel. Tilting the paper board didn't work (it bent),
-  so the lens fit uses flat photos plus a tape-measured height instead.
-- A 3 x 5 m plot is now 10 lanes, about 6 minutes of driving.
-- Hot glued the camera in place; a recheck afterwards matched the calibration.
-- Set up SSH from the laptop to the Pi again, and saved both phone hotspots
-  on the Pi; SSH works over the Pixel hotspot.
-- First backyard test: drove 2, 10 and 20 s on concrete and gravel with the
-  camera recording. The first photos came out white because the camera
-  reports a wrong brightness setting on auto; fixed how it locks brightness
-  and shortened the exposure, after which shade photos look right.
-- Counted trash by eye in the photos: 5-7 items per 5.6 m run (paper
-  scraps, zip ties, a lemon half, a wrapper).
-- Found what's next: photos wash out going from shade into sun, are blurred
-  by camera shake while driving, and the robot drifts slowly to one side
-  (and turned when it hit the lemon).
-- Started phone-only control: T3 on the Pi now runs as a service that starts
-  at boot. After the reboot the Pi didn't show up in T3 on the phone yet;
-  still to sort out.
-- Wrote ground tracking from the camera alone: it measures how far the
-  ground slid and turned between photos. Accurate to well under 1 mm on
-  simulated sand; still to check by pushing the robot a measured distance.
-- Got ready for a first survey on sand without the gyro: encoder-only
-  steering, a pre-run check, safe stop if the laptop link drops, Wi-Fi power
-  saving off.
-- First trash-detector try on the Pi with a test scene: OWLv2 found the ball
-  and leaves but mistook zip ties for twigs; YOLO-World found nothing;
-  Grounding DINO spotted the zip ties as trash but weakly. SAM 3 waits on
-  access approval.
-- Tried five more detectors; YOLOE gave the cleanest result and is the
-  lead for now. Thin black plastic is the hard case for all of them.
+- Calibrated and glued the camera: 27 cm up, level, each photo covers
+  37 x 21 cm at 0.19 mm per pixel. A 3 x 5 m plot is 10 lanes, ~6 min.
+- First backyard drive (concrete, gravel) with the camera recording. Fixed
+  washed-out photos (camera brightness lock, shorter exposure). Still to
+  fix: sun/shade changes, blur from camera shake, slow drift to one side.
+  Counted 5-7 trash items per 5.6 m run by eye.
+- Wrote ground tracking from the camera alone (well under 1 mm on
+  simulated sand) and encoder-only steering so surveys can run before the
+  gyro arrives.
+- Tried eight trash detectors on a test scene; YOLOE is the lead, thin
+  black plastic fools them all, SAM 3 awaits access approval.
+- Field setup: pre-run check, safe stop if the link drops, both phone
+  hotspots saved, SSH over the Pixel hotspot works. T3 on the Pi now
+  starts at boot but doesn't show up on the phone yet.
 
 ## 2026-11-27 — ~2 h
 - Fitted the Pi 5 Active Cooler; the stress test now passes with no
