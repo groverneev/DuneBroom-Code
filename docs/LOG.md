@@ -10,13 +10,20 @@ commits and `AGENTS.md`.
   so the lens fit uses flat photos plus a tape-measured height instead.
 - A 3 x 5 m plot is now 10 lanes, about 6 minutes of driving.
 - Hot glued the camera in place; a recheck afterwards matched the calibration.
-- Pi can now be reached over the Pixel phone hotspot (SSH from the laptop works).
-- First drive with the camera recording: photos came out white and blurry;
-  fixed how the camera locks its brightness and shortened the exposure.
-- Drove 2 to 20 s outside with the camera on and counted trash by eye
-  (5-7 items per 5.6 m run). Sun/shade changes and camera shake are next.
-- Set up phone-only control: T3 on the Pi starts at boot and is reachable
-  from the phone through the hotspot.
+- Set up SSH from the laptop to the Pi again, and saved both phone hotspots
+  on the Pi; SSH works over the Pixel hotspot.
+- First backyard test: drove 2, 10 and 20 s on concrete and gravel with the
+  camera recording. The first photos came out white because the camera
+  reports a wrong brightness setting on auto; fixed how it locks brightness
+  and shortened the exposure, after which shade photos look right.
+- Counted trash by eye in the photos: 5-7 items per 5.6 m run (paper
+  scraps, zip ties, a lemon half, a wrapper).
+- Found what's next: photos wash out going from shade into sun, are blurred
+  by camera shake while driving, and the robot drifts slowly to one side
+  (and turned when it hit the lemon).
+- Started phone-only control: T3 on the Pi now runs as a service that starts
+  at boot. After the reboot the Pi didn't show up in T3 on the phone yet;
+  still to sort out.
 - Wrote ground tracking from the camera alone: it measures how far the
   ground slid and turned between photos. Accurate to well under 1 mm on
   simulated sand; still to check by pushing the robot a measured distance.
