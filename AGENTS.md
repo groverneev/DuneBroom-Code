@@ -69,11 +69,13 @@ other pictures if needed
   Pi**: run commands directly (no `ssh dunebroom`), read frames straight
   from `data/`, commit and push from the Pi (git push works there). Field
   setup: turn on the phone hotspot, power the Pi; it joins the hotspot and
-  starts T3 at boot (`t3code.service`, user service, linger on; `t3 status`
-  shows service + T3 Connect). Needs internet through the hotspot for the
-  agent. If the desktop T3 app is open on the Pi it owns the server and the
-  service waits; either works. Sudo: ask for the password with a private
-  secret card, use `sudo -S`.
+  opens the T3 desktop app at boot (desktop autologin; the app is started by
+  `~/.config/autostart/t3code.desktop` and runs the server + T3 Connect;
+  `t3 status` shows T3 Connect on). No background service (`t3 up`): the
+  app owns the server. Always headless: `video=HDMI-A-1:1920x1080@60D` in
+  cmdline.txt forces a display, so the desktop runs with no monitor; view
+  it with AnyDesk from the phone. Needs internet through the hotspot for the
+  agent. Sudo: ask for the password with a private secret card, use `sudo -S`.
 - `tools/drive_capture.py --seconds S [--speed P]` drives straight while
   recording (moves motors: user confirms first);
   `tools/contact_sheet.py data/captures/<run>` makes labelled sheets for
@@ -231,10 +233,11 @@ other pictures if needed
   survey in tmux (`survey.py run --width 1 --length 2 --no-gyro --label
   sand1`, user confirms in person), `capture.py --snapshot` over real trash
   and shells for the detector set. Then replay ground shift on the survey.
-- **Phone-only control set up 2026-11-28:** T3 background service on the
-  Pi (starts at boot, T3 Connect on), project "DuneBroom (rover)" added,
-  Pixel hotspot saved. Not yet proven: a cold boot with only the hotspot
-  around, then a thread from the phone.
+- **Phone-only control set up 2026-11-28:** T3 desktop app opens at login
+  (autostart entry; the background service was never actually installed),
+  T3 Connect on, project "DuneBroom (rover)" added, Pixel hotspot saved.
+  Not yet proven: a cold boot with only the hotspot around, then a thread
+  from the phone.
 - **Outdoor drives 2026-11-28 (concrete, 2-20 s at speed 70):** metered
   exposure holds in even shade, but frames blow out going shade -> sun and
   go dark on dark soil (lock is once per run): re-lock between survey

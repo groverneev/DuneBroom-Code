@@ -17,8 +17,8 @@ commits and `AGENTS.md`.
 - Tried eight trash detectors on a test scene; YOLOE is the lead, thin
   black plastic fools them all, SAM 3 awaits access approval.
 - Field setup: pre-run check, safe stop if the link drops, both phone
-  hotspots saved, SSH over the Pixel hotspot works. T3 on the Pi now
-  starts at boot but doesn't show up on the phone yet.
+  hotspots saved, SSH over the Pixel hotspot works. The T3 app now opens
+  on the Pi at boot (no monitor needed), so the phone can reach it.
 
 ## 2026-11-27 — ~2 h
 - Fitted the Pi 5 Active Cooler; the stress test now passes with no
