@@ -23,7 +23,9 @@ commits and `AGENTS.md`.
   reachable from the phone through T3 Connect (the agent works on the Pi
   and pushes from there); the T3 app now opens at boot with no monitor,
   and AnyDesk on the phone shows the Pi's desktop. A cold boot connected
-  from the phone; removed the keyring password prompt that blocked T3.
+  from the phone; removed the keyring password prompt that blocked T3;
+  sudo on the Pi no longer needs a password.
+- Trimmed AGENTS.md to current state only; history stays in this log.
 
 ## 2026-11-27 — ~2 h
 - Fitted the Pi 5 Active Cooler; the stress test now passes with no
