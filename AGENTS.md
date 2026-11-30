@@ -173,8 +173,11 @@ other pictures if needed
   on zip ties); thin plastic fools every model. Ruled out: OWLv2 (19 s, zip
   ties as "twig"), YOLO-World (nothing), Grounding DINO / MM-GDINO / LLMDet
   (32 s, weak or junk boxes), YOLOE prompt-free, HF litter YOLOv8n,
-  Florence-2 (never finished). SAM 3 (`--model sam3`) untested: facebook/sam3
-  license not yet approved (403). Next: YOLOE at imgsz 640 and visual
+  Florence-2 (never finished). SAM 3 (`--model sam3`) runs from the ungated
+  mirror `jetjodh/sam3` (facebook/sam3 access still pending): on backyard
+  frames it boxed the wrapper and paper scraps and skipped twigs, but split
+  the wrapper into overlapping boxes and once boxed the whole frame; 27
+  s/frame on the laptop CPU, Pi untimed. Next: YOLOE at imgsz 640 and visual
   prompts; real beach frames and a small hand-labelled set. Slow on the Pi:
   run only on new-ground frames, or on the laptop.
 - **Phone-only control works** from a cold boot on home Wi-Fi; untested with

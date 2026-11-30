@@ -4,6 +4,11 @@ One short entry per day, newest at the top: approximate hours, then a few
 high-level bullets on what was done, found and decided. Details live in
 commits and `AGENTS.md`.
 
+## 2026-11-30 — ~1 h
+- SAM 3 access request still pending at Meta; ran an unofficial copy of
+  it on the laptop instead. It finds the wrapper and paper on backyard
+  frames and ignores twigs; boxes are messy and it is slow.
+
 ## 2026-11-28 — ~4 h
 - Calibrated and glued the camera: 27 cm up, level, each photo covers
   37 x 21 cm at 0.19 mm per pixel. A 3 x 5 m plot is 10 lanes, ~6 min.

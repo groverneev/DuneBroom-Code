@@ -7,8 +7,8 @@ Needs the ML venv on the Pi (~/dbml: torch, transformers, ultralytics):
     ~/dbml/bin/python tools/detect_trial.py --model yoloworld --thresh 0.05 IMG...
     models: owlv2, yoloworld, yoloe, yoloe-pf (prompt-free: names what it
     sees), gdino (Grounding DINO base), llmdet, mmgdino (MM-Grounding-DINO),
-    litter (YOLOv8n trained on litter), sam3 (gated: needs a Hugging
-    Face token with the SAM 3 license accepted, in ~/.cache/huggingface/token)
+    litter (YOLOv8n trained on litter), sam3 (ungated mirror jetjodh/sam3 of facebook/sam3, whose access
+    request is still pending)
 
 Natural things (shells, leaves, stones...) are prompted too, so the model can
 call them that instead of forcing them into a trash class; only trash
@@ -112,7 +112,7 @@ def closest_label(text: str, labels: list[str]) -> str:
     return max(labels, key=lambda l: len(words & set(l.split())) / len(set(l.split())))
 
 
-def sam3(model_id: str = "facebook/sam3"):
+def sam3(model_id: str = "jetjodh/sam3"):
     """One pass per prompt (SAM 3 takes a single concept at a time); the image
     encoder runs once and is reused for every prompt."""
     import torch
