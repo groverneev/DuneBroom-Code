@@ -11,10 +11,13 @@ What was tried for roadmap step 6, and how it scored. Commands are in
 |---|---|---|---|
 | BePLi v2 | 3722 wide beach photos (~750 x 560 px), 13 plastic classes, 119k boxes | no: median item ~13 px, landscape views | CC BY-NC-SA, non-commercial research only |
 | TACO | 1500 close-up photos of litter on the ground (often top-down, 2-4k px), 60 classes, 4.8k boxes | closest public match: items fill 3-50 % of the frame | CC BY 4.0 |
+| PlastOPol | 2418 close-up photos of plastic litter, many on beaches and in grass, 1 class, 5.3k boxes | close-up like TACO | CC BY 4.0 |
 
-Both are turned into one class ("trash") with a random 150-image test split.
-Cite BePLi (JAMSTEC, BePLi Dataset v2, SEANOE, doi:10.17882/96963) and TACO
-(Proença & Simões 2020, arXiv:2003.06975) in anything published.
+All are turned into one class ("trash") with a random 150-image test split.
+Cite BePLi (JAMSTEC, BePLi Dataset v2, SEANOE, doi:10.17882/96963) TACO
+(Proença & Simões 2020, arXiv:2003.06975) and PlastOPol (Córdova et al.
+2022, Sensors 22(2):548, doi:10.3390/s22020548; data doi:10.5281/zenodo.5829156)
+in anything published.
 
 Nothing public shows our view: 0.19 mm/px straight down on sand with shells,
 pebbles and seaweed around. Natural debris is the main source of false finds
@@ -49,6 +52,24 @@ Chosen: `tacobepli-s640-flip.pt` (copy to the Pi as `data/models/trash.pt`)
 at thresh 0.5 (`[analysis] thresh`). At 0.6 the synthetic counts are +8 %,
 +15 % with recall down to 0.83-0.93: the threshold has to come from real
 labelled frames.
+
+Later, PlastOPol added (YOLO11s, flipud, 640, trained on TACO + PlastOPol +
+BePLi train, `all3-s640-flip.pt`), compared over four synthetic surveys
+(`eval_synth.py`, seeds 11-14, 187 items) and the PlastOPol test split
+(never seen by the earlier models, so their numbers are a transfer test):
+
+| model | TACO test F1 | PlastOPol test F1 (P / R) | 4 surveys at 0.5: recall, count error, false on natural |
+|---|---|---|---|
+| YOLO11n TACO | 0.52 | 0.62 (0.70 / 0.55) | +27 % |
+| YOLO11s TACO flipud | 0.56 | 0.64 (0.74 / 0.57) | +33 % |
+| YOLO11n TACO + BePLi | 0.52 | 0.63 (0.66 / 0.60) | +27 % |
+| **YOLO11s TACO + BePLi** | 0.56 | 0.63 (0.73 / 0.56) | 0.91, +19 %, 44 |
+| YOLO11s TACO + PlastOPol + BePLi | 0.57 | 0.77 (0.86 / 0.69) | 0.91, +30 %, 66 |
+
+It learns PlastOPol but is fooled by the painted shells and pebbles more
+often, so the choice stays `tacobepli-s640-flip`. The synthetic naturals are
+crude; if the real sand frames disagree, `all3-s640-flip.pt` is the
+candidate to try next.
 
 Findings:
 

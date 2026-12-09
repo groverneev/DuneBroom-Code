@@ -4,7 +4,7 @@ One short entry per day, newest at the top: approximate hours, then a few
 high-level bullets on what was done, found and decided. Details live in
 commits and `AGENTS.md`.
 
-## 2026-12-09 — ~3 h (Claude, autonomous on the home PC; no rover)
+## 2026-12-09 — ~4 h (Claude, autonomous on the home PC; no rover)
 - Wrote the after-survey analysis: picks the sharpest frames that see all
   the ground, places every detection on the plot, counts each item once
   (also across lanes) and divides by the ground actually seen. Plus a
@@ -27,6 +27,10 @@ commits and `AGENTS.md`.
 - Found and fixed a bug that would have lost the first real survey: with
   the camera on, a survey saved no frames at all (missing folder), and only
   said so at the very end. Now it stops at once if recording fails.
+- One phone page (`field.py`) now lists surveys and results, starts an
+  analysis and opens review and labelling. Tried adding a third photo set
+  (PlastOPol): better on its own photos, but more shells mistaken for
+  trash on the simulated beach, so the TACO + BePLi model stays.
 
 ## 2026-12-08 — ~1 h
 - The BNO055 order arrived as an Adafruit LSM9DS1 twice; kept it. It has
