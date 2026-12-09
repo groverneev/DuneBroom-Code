@@ -3,8 +3,10 @@
 
     python3 tools/synth_survey.py --width 1 --length 1.5 --trash 30 --natural 30
     python3 tools/synth_survey.py ... --no-gyro          heading from encoders (odometry drifts)
-    python3 tools/synth_survey.py ... --bepli BEPLI_DIR --bepli-names data/bepli/test_gt.json
-                                     paste real BePLi plastic (only images in that COCO file)
+    python3 tools/synth_survey.py ... --cutouts COCO_DIR --cutout-names YOLO_DIR/test_gt.json
+                                     paste real litter photos cut out by their masks (TACO,
+                                     BePLi), only from images in that COCO file (a test split
+                                     the detector never trained on)
 
 Writes data/surveys/<date-time>-synth[-label]/ like a real survey, plus
 truth.json (true item positions) and oracle.json (true boxes per frame, as
@@ -30,7 +32,7 @@ import cv2  # noqa: E402
 from rover.analysis import load_analysis_settings  # noqa: E402
 from rover.camera_model import CameraModel  # noqa: E402
 from rover.survey import load_survey_settings, make_plan, new_survey_dir  # noqa: E402
-from rover.synth import Beach, bepli_cutouts, film_survey  # noqa: E402
+from rover.synth import Beach, film_survey, litter_cutouts  # noqa: E402
 
 
 def main() -> None:
@@ -42,26 +44,27 @@ def main() -> None:
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--no-gyro", action="store_true")
     ap.add_argument("--res", type=float, default=0.5, help="mm per pixel of the painted plot")
-    ap.add_argument("--bepli", type=Path, help="extracted BePLi folder: paste its items as trash")
-    ap.add_argument("--bepli-names", type=Path,
+    ap.add_argument("--cutouts", type=Path, help="COCO dataset folder (masks): paste its items as trash")
+    ap.add_argument("--cutout-names", type=Path,
                     help="COCO json whose image file names (stems) may be used, e.g. the test split's test_gt.json")
+    ap.add_argument("--max-cutouts", type=int, default=300)
     ap.add_argument("--label", default="")
     ap.add_argument("--out", type=Path, help="folder (default data/surveys/<date-time>-synth[-label])")
     args = ap.parse_args()
 
     cutouts = None
-    if args.bepli:
-        from tools.bepli_to_yolo import find_coco
+    if args.cutouts:
+        from tools.coco_to_yolo import find_coco
         names = None
-        if args.bepli_names:
-            names = {Path(im["file_name"]).stem for im in json.loads(args.bepli_names.read_text())["images"]}
+        if args.cutout_names:
+            names = {Path(im["file_name"]).stem for im in json.loads(args.cutout_names.read_text())["images"]}
         cutouts = []
-        for c in find_coco(args.bepli):
+        for c in find_coco(args.cutouts):
             imgs = json.loads(c.read_text())["images"]
             keep = None if names is None else {Path(im["file_name"]).name for im in imgs
                                                if Path(im["file_name"]).stem in names}
-            cutouts += bepli_cutouts(c, args.bepli, keep, seed=args.seed)
-        print(f"{len(cutouts)} BePLi cut-outs")
+            cutouts += litter_cutouts(c, args.cutouts, keep, limit=args.max_cutouts, seed=args.seed)
+        print(f"{len(cutouts)} cut-outs")
         if not cutouts:
             sys.exit("no cut-outs found")
 

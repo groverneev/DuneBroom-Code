@@ -199,7 +199,7 @@ other pictures if needed
   1280 (splits zip ties into several boxes), 4 s at 640 (misses one).
   `tools/detect_eval.py GT.json detections.json [--merge]` scores against
   COCO labels (precision/recall/count error; `--merge` joins overlapping
-  boxes into one item). Own detector: `tools/bepli_to_yolo.py` turns BePLi
+  boxes into one item). Own detector: `tools/coco_to_yolo.py` turns BePLi
   v2 (public beach plastic set, 3722 photos, COCO, CC BY-NC-SA) into a
   one-class YOLO set + test_gt.json; train on the PC (RTX 5070 Ti, uv
   Python 3.11 with CUDA torch + ultralytics), weights to

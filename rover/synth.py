@@ -8,8 +8,8 @@ through the real lens model every 1/save_fps s of travel, while frames.csv
 records what ODOMETRY believes, as on the rover. So odometry errors, turn
 scatter and blur reach the analysis the way they would for real.
 
-Trash is drawn (caps, butts, wrappers, fragments, rope) or, given BePLi
-cut-outs (real beach plastic photos with masks), pasted from those. Sizes are
+Trash is drawn (caps, butts, wrappers, fragments, rope) or pasted from
+real litter photos cut out by their masks (TACO, BePLi). Sizes are
 in mm; the sand is a painted texture, not a photo, so a detector's result on
 it says little about real sand; it checks the counting, not the detector.
 
@@ -110,7 +110,7 @@ class Beach:
         for trash, _ in kinds:
             for _try in range(200):
                 kind = r.choice(TRASH_KINDS if trash else NATURAL_KINDS)
-                size = self._size(kind)
+                size = self._size("cutout" if trash and cutouts else kind)
                 x, y = r.uniform(0, self.width), r.uniform(0, self.length)
                 if all(math.hypot(x - t.x_mm, y - t.y_mm) > (size + t.size_mm) / 2 + min_gap_mm
                        for t in self.things):
@@ -128,7 +128,7 @@ class Beach:
     def _size(self, kind: str) -> float:
         lo, hi = {"cap": (22, 35), "butt": (20, 30), "wrapper": (40, 110), "fragment": (12, 45),
                   "rope": (50, 130), "shell": (15, 50), "pebble": (8, 35), "twig": (50, 150),
-                  "seaweed": (30, 90)}[kind]
+                  "seaweed": (30, 90), "cutout": (20, 150)}[kind]
         return round(math.exp(self.r.uniform(math.log(lo), math.log(hi))), 1)
 
     def _outline(self, x, y, w_mm, h_mm, ang) -> list:
@@ -239,7 +239,7 @@ class Beach:
                 for bx, by in box]
 
     def _paste(self, rgba: np.ndarray, x: float, y: float, size: float, ang: float) -> list:
-        """A BePLi cut-out (BGRA, alpha = mask), scaled so its long side is `size` mm."""
+        """A litter cut-out (BGRA, alpha = mask), scaled so its long side is `size` mm."""
         h, w = rgba.shape[:2]
         s = size / self.res / max(h, w)
         img = cv2.resize(rgba, (max(1, int(w * s)), max(1, int(h * s))), interpolation=cv2.INTER_AREA)
@@ -261,30 +261,68 @@ class Beach:
         return self._outline_from_mask((mask > 127).astype(np.uint8), x0, y0) or self._outline(x, y, size, size, ang)
 
 
-def bepli_cutouts(coco_json: Path, image_dir: Path, names: set[str] | None = None, limit: int = 300,
-                  seed: int = 0) -> list[np.ndarray]:
-    """BGRA cut-outs of BePLi items from their polygon masks. `names`: image
-    file names to use (e.g. only the test split, which the detector never saw)."""
+def rle_counts(s: str) -> list[int]:
+    """COCO compressed RLE string -> run lengths (pycocotools' rleFrString)."""
+    counts, p = [], 0
+    while p < len(s):
+        x, k, more = 0, 0, True
+        while more:
+            c = ord(s[p]) - 48
+            x |= (c & 0x1F) << (5 * k)
+            more = bool(c & 0x20)
+            p += 1
+            k += 1
+            if not more and (c & 0x10):
+                x |= -1 << (5 * k)
+        if len(counts) > 2:
+            x += counts[-2]
+        counts.append(x)
+    return counts
+
+
+def decode_mask(seg, h: int, w: int) -> np.ndarray:
+    """COCO segmentation (polygons, or RLE as BePLi uses) -> uint8 mask, 255 inside."""
+    if isinstance(seg, list):
+        mask = np.zeros((h, w), np.uint8)
+        for poly in seg:
+            cv2.fillPoly(mask, [np.array(poly, np.float32).reshape(-1, 2).astype(np.int32)], 255)
+        return mask
+    rh, rw = seg["size"]
+    counts = rle_counts(seg["counts"]) if isinstance(seg["counts"], str) else list(seg["counts"])
+    flat = np.zeros(rh * rw, np.uint8)
+    pos, val = 0, 0
+    for n in counts:
+        if val:
+            flat[pos:pos + n] = 255
+        pos += n
+        val ^= 1
+    return flat.reshape(rw, rh).T.copy()        # runs go down the columns
+
+
+def litter_cutouts(coco_json: Path, image_dir: Path, names: set[str] | None = None, limit: int = 300,
+                  seed: int = 0, min_px: int = 24) -> list[np.ndarray]:
+    """BGRA cut-outs of litter photos (TACO, BePLi) from their COCO masks.
+    `names`: image file names to use (e.g. only the test split, which the
+    detector never saw)."""
     coco = json.loads(Path(coco_json).read_text())
-    files = {im["id"]: im["file_name"] for im in coco["images"]}
-    anns = [a for a in coco["annotations"] if isinstance(a.get("segmentation"), list) and a["segmentation"]
-            and (names is None or Path(files[a["image_id"]]).name in names) and min(a["bbox"][2:]) >= 24]
+    ims = {im["id"]: im for im in coco["images"]}
+    anns = [a for a in coco["annotations"] if a.get("segmentation")
+            and (names is None or Path(ims[a["image_id"]]["file_name"]).name in names)
+            and min(a["bbox"][2:]) >= min_px]
     random.Random(seed).shuffle(anns)
     paths = {p.name: p for p in Path(image_dir).rglob("*") if p.suffix.lower() in (".jpg", ".jpeg", ".png")}
     out = []
     for a in anns[:limit]:
-        p = paths.get(Path(files[a["image_id"]]).name)
+        im = ims[a["image_id"]]
+        p = paths.get(Path(im["file_name"]).name)
         img = cv2.imread(str(p)) if p else None
         if img is None:
             continue
         x, y, w, h = (int(round(v)) for v in a["bbox"])
+        mask = decode_mask(a["segmentation"], img.shape[0], img.shape[1])[y:y + h, x:x + w]
         crop = img[y:y + h, x:x + w]
-        if crop.size == 0:
+        if crop.size == 0 or mask.shape != crop.shape[:2] or mask.mean() < 10:
             continue
-        mask = np.zeros(crop.shape[:2], np.uint8)
-        for poly in a["segmentation"]:
-            pts = (np.array(poly, np.float32).reshape(-1, 2) - [x, y]).astype(np.int32)
-            cv2.fillPoly(mask, [pts], 255)
         out.append(np.dstack([crop, mask]))
     return out
 

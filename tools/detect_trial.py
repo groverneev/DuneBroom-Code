@@ -178,8 +178,8 @@ def litter(repo: str = "esapzoi/litter-detection-yolov8"):
     return run
 
 
-def yolo(weights: str = "data/models/trash.pt", imgsz: int = 1280):
-    """Our own trained detector (tools/bepli_to_yolo.py + ultralytics): every class is trash."""
+def yolo(weights: str = str(ROOT / "data" / "models" / "trash.pt"), imgsz: int = 1280):
+    """Our own trained detector (tools/coco_to_yolo.py + ultralytics): every class is trash."""
     from ultralytics import YOLO
     model = YOLO(weights)
 

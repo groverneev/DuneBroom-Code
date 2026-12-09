@@ -1,11 +1,17 @@
 #!/usr/bin/env python3
-"""Turn the BePLi v2 beach plastic dataset (COCO) into a YOLO training set.
+"""Turn a COCO litter dataset (BePLi, TACO) into a one-class YOLO training set.
 
-BePLi v2: 3722 beach photos, 13 plastic classes, COCO masks, CC BY-NC-SA.
-https://www.seanoe.org/data/00858/96963/ (106157.tar.gz, 9.5 GB). Extract it,
-then:
+BePLi v2: 3722 beach photos, 13 plastic classes, COCO + RLE masks, CC BY-NC-SA,
+non-commercial research only. https://www.seanoe.org/data/00858/96963/
+(106157.tar.gz, 9.5 GB). Wide beach views at ~750 x 560 px: the median item
+is ~13 px, nothing like the rover's close-up frames.
+TACO: 1500 close-up photos of litter on the ground (many top-down), 60
+classes, CC BY 4.0. Annotations: github.com/pedropro/TACO data/annotations.json;
+images from each image's flickr_url. Its file names repeat across batch
+folders (batch_1/000006.jpg), so save them flat (batch_1_000006.jpg) and
+point a copy of the annotations at those names.
 
-    python tools/bepli_to_yolo.py --src BEPLI_DIR --out DATASET_DIR
+    python tools/coco_to_yolo.py --src DATASET_DIR --out YOLO_DIR
 
 Every class becomes one "trash" class (the rover counts items; it doesn't
 sort them) unless --keep-classes. Images are re-saved as JPEG, longest side
@@ -113,6 +119,11 @@ def main() -> None:
                 print(f"cannot read {files[base]}")
                 continue
             h, w = img.shape[:2]
+            want = (images[base].get("height"), images[base].get("width"))
+            if None not in want and (h, w) != want:
+                # Usually a photo whose EXIF rotation the labels don't follow.
+                print(f"skipping {base}: image is {w}x{h}, labels are for {want[1]}x{want[0]}")
+                continue
             s = min(1.0, args.max_side / max(h, w))
             if s < 1.0:
                 img = cv2.resize(img, (round(w * s), round(h * s)), interpolation=cv2.INTER_AREA)
