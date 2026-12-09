@@ -199,45 +199,29 @@ other pictures if needed
   pair; ~0.2 s per pair on the Pi. Limits: slide under ~100 mm per frame;
   blank ground (response < 0.05) holds the pose. Next: hand-push along a
   tape to find which image direction is forward and check scale.
-- **Detector (6) trial:** `~/dbml/bin/python tools/detect_trial.py --model
-  ... IMG...` into data/detect/. On an indoor test scene YOLOE-11l text
-  prompts is the lead (14 s/frame at imgsz 1280, cleanest boxes, but weak
-  on zip ties); thin plastic fools every model. Ruled out: OWLv2 (19 s, zip
-  ties as "twig"), YOLO-World (nothing), Grounding DINO / MM-GDINO / LLMDet
-  (32 s, weak or junk boxes), YOLOE prompt-free, HF litter YOLOv8n,
-  Florence-2 (never finished). SAM 3 (`--model sam3`) runs from the ungated
-  mirror `jetjodh/sam3` (facebook/sam3 access still pending): on backyard
-  frames it boxed the wrapper and paper scraps and skipped twigs, but split
-  the wrapper into overlapping boxes and once boxed the whole frame; 27
-  s/frame on the laptop CPU, Pi untimed. YOLOE on the Pi: 15 s/frame at
-  1280 (splits zip ties into several boxes), 4 s at 640 (misses one).
-  `tools/detect_eval.py GT.json detections.json [--merge]` scores against
-  COCO labels (precision/recall/count error; `--merge` joins overlapping
-  boxes into one item). **Own detector (2026-12-09, docs/detector.md):**
-  BePLi turned out to be wide landscape photos (items ~13 px) and doesn't
-  transfer; TACO (close-up litter, CC BY 4.0) does. YOLO11s trained on TACO
-  + BePLi (BePLi's driftwood and stones as background) on the PC:
-  `data/models/tacobepli-s640-flip.pt`, F1 0.56 on TACO test vs 0.42 for
-  YOLOE; on synthetic surveys count +10 to +27 % at thresh 0.5, nearly all
-  from natural things (painted shells, pebbles) taken for trash. Not on the
-  Pi yet: copy it there as `data/models/trash.pt` (est. ~0.9 s/frame at
-  640). Real labelled beach frames (`label.py`) are now the bottleneck:
-  they set the threshold and are the only real test.
-- **Analysis (7-9), synthetic only:** `rover/analysis.py` picks lane
-  frames spaced to see all ground once (sharpest per spot, ~3 of 8),
-  detects, maps boxes to plot mm (lens model + odometry; `[analysis]
-  image_forward = "top"` is from the contact sheets, unconfirmed), joins
-  sightings within a lane, and gives each lane the band nearest its line;
-  density = items / ground actually seen. On synthetic plots with true
-  boxes: count within 1-2% with the gyro. Without it, turn scatter skews
-  lanes ~20 deg (count 15-30% off, much of the plot unseen); `analyze.py
-  --pose hybrid` takes headings from image rotation between frames (mount
-  independent) and distance from encoders: end heading within 0.5 deg,
-  count +4-8% on what was seen. `--pose visual` also takes distance from
-  the images (track slip on sand: with 10% slip density -6% vs -11%, items
-  placed within 9 mm vs 31 mm). hybrid/visual print which image edge the
-  ground says is forward and image/encoder distance: run hybrid on the first
-  sand survey to confirm `image_forward` and measure slip, then use visual.
+- **Detector (6):** details and numbers in `docs/detector.md`. Zero-shot
+  models (YOLOE-11l best) are too slow on the Pi (4-15 s/frame) and weak on
+  thin plastic. Own model: YOLO11s trained on the PC on TACO (close-up
+  litter, CC BY 4.0) + BePLi (beach photos; its driftwood and stones teach
+  background): `data/models/tacobepli-s640-flip.pt`, F1 0.56 on TACO test
+  (YOLOE 0.42). Not on the Pi yet (copy as `data/models/trash.pt`; est.
+  ~0.9 s/frame at 640). On synthetic surveys it finds ~90 % of the litter;
+  most errors are natural things (shells, pebbles) taken for trash. Real
+  labelled beach frames are the bottleneck: they set `[analysis] thresh`
+  and are the only real test. `tools/detect_trial.py` runs any model on
+  images, `tools/detect_eval.py` scores against COCO labels,
+  `tools/train_detector.py` trains and scores.
+- **Analysis (7-9), synthetic only:** `rover/analysis.py` picks lane frames
+  spaced to see all ground once (sharpest per spot, ~3 of 8), detects, maps
+  boxes to plot mm (lens model + pose), joins sightings of one item within
+  a lane and across lanes, decides which lane owns ground two lanes saw,
+  and divides by the ground actually seen. With true boxes: count within
+  1-2 % with the gyro. Without it lanes skew ~20 deg (count 15-30 % off);
+  `--pose hybrid` (heading from image rotation, mount independent) brings
+  that to +4-8 %, `--pose visual` (distance from images too) also cancels
+  track slip (10 % slip: density -6 % vs -11 %). Both print which image
+  edge the ground says is forward (`[analysis] image_forward = "top"` is
+  unconfirmed) and image/encoder distance (slip).
 - **Phone-only control works** from a cold boot on home Wi-Fi; untested with
   only the hotspot around (home has priority, so test away from home).
 - **Watch:** I2C between Uno and driver (a loose SDA wire once lost a stop;

@@ -65,6 +65,18 @@ Findings:
   items placed 41-45 mm off (odometry drift by the last lane), just past the
   40 mm match tolerance.
 
+## Earlier: zero-shot trials (Nov 2026, on indoor and backyard frames)
+
+YOLOE-11l with text prompts was the best: 14 s/frame at 1280 on the Pi
+(4 s at 640, missing one item), cleanest boxes, weak on zip ties (split
+into several boxes); thin plastic fools every model. Ruled out: OWLv2
+(19 s, zip ties as "twig"), YOLO-World (found nothing), Grounding DINO /
+MM-GDINO / LLMDet (32 s, weak or junk boxes), YOLOE prompt-free, a
+HuggingFace litter YOLOv8n, Florence-2 (never finished). SAM 3 (ungated
+mirror `jetjodh/sam3`; facebook/sam3 access pending) boxed a wrapper and
+paper scraps and skipped twigs on backyard frames, but split the wrapper
+and once boxed the whole frame; 27 s/frame on the laptop CPU.
+
 ## Next
 
 1. Label real frames: run a sand survey (or `capture.py` over real trash
