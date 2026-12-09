@@ -228,8 +228,10 @@ class SurveyRunner:
         if self.camera is not None:
             from rover.capture import Recorder
             recorder = Recorder(self.camera, self.folder, s.save_fps,
-                                extra_fields=["ms", "enc_left", "enc_right", "x_mm", "y_mm", "yaw", "phase", "lane"],
-                                extra=lambda: [*self.odo.update(), self.phase, self.lane]).start()
+                                extra_fields=["ms", "enc_left", "enc_right", "x_mm", "y_mm", "yaw", "phase", "lane",
+                                              "exposure", "gain"],
+                                extra=lambda: [*self.odo.update(), self.phase, self.lane,
+                                               *self._exposure()]).start()
         status, started = "complete", time.time()
         try:
             for lane in p.lanes:
@@ -258,6 +260,18 @@ class SurveyRunner:
                 }
                 (self.folder / "summary.json").write_text(json.dumps(summary, indent=2))
         return summary
+
+    def _exposure(self) -> tuple:
+        st = getattr(self.camera, "settings", None)
+        return (st.exposure, st.gain) if st else ("", "")
+
+    def _relevel(self) -> None:
+        """Stopped between segments: re-meter the camera if the light changed."""
+        if self.camera is None or not hasattr(self.camera, "relevel"):
+            return
+        st = self.camera.relevel()
+        if st is not None:
+            self.log.add("relevel", exposure=st.exposure, gain=st.gain, brightness=st.brightness)
 
     def _check(self) -> None:
         if self.guard is not None and self.guard.low.is_set():
@@ -296,6 +310,7 @@ class SurveyRunner:
             correction = -forward * math.degrees(math.atan2(off, LOOKAHEAD_SEGMENTS * seg))
             correction = max(-MAX_STEER_DEG, min(MAX_STEER_DEG, correction))
             self._drive(step, lane.heading + correction)
+            self._relevel()
         self.log.add("lane_done", lane=lane.index, pose=self.odo.update()[3:])
 
     def _shift_to(self, lane: Lane) -> None:

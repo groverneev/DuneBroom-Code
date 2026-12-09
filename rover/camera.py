@@ -10,6 +10,12 @@ set by measuring frames until their mean brightness reaches
 the gain the C920 reports while on auto is not the gain it uses (it read 109
 for a scene that gain 0 already exposed well), so copying it blew frames out.
 
+Light changes during a survey (shade to sun blew frames out), so the survey
+calls relevel() when the rover stops between segments: if a frame is more
+than RELEVEL_TOL off the target brightness, gain and exposure are metered
+again (focus and white balance stay, so colours stay comparable). Frames
+are read under a lock, so the recorder thread waits while that runs.
+
 Controls go through v4l2-ctl because OpenCV's UVC control mapping is
 unreliable. Units are the camera's own: exposure in 100 us, focus 0-250.
 """
@@ -17,9 +23,10 @@ unreliable. Units are the camera's own: exposure in 100 us, focus 0-250.
 from __future__ import annotations
 
 import subprocess
+import threading
 import time
 import tomllib
-from dataclasses import asdict, dataclass
+from dataclasses import asdict, dataclass, replace
 from pathlib import Path
 
 import cv2
@@ -29,6 +36,7 @@ from rover.config import DEFAULT_CONFIG_PATH
 
 MANUAL_EXPOSURE = 1
 AUTO_EXPOSURE = 3  # "aperture priority" on the C920
+RELEVEL_TOL = 0.3  # re-meter when a frame is this far (fraction of the target) too dark or bright
 
 
 class CameraError(RuntimeError):
@@ -81,6 +89,7 @@ class Camera:
         self.config = config or load_camera_config()
         self.settings: LockedSettings | None = None
         self._cap: cv2.VideoCapture | None = None
+        self._io = threading.RLock()       # one reader at a time (recorder thread vs relevel)
 
     # ---- lifecycle ----
 
@@ -153,6 +162,22 @@ class Camera:
         )
         return self.settings
 
+    def relevel(self, tolerance: float = RELEVEL_TOL) -> LockedSettings | None:
+        """Meter gain and exposure again if the light has changed; focus and
+        white balance stay locked. Returns the new settings, or None if the
+        frame was close enough to the target (or the camera isn't locked)."""
+        if self.settings is None:
+            return None
+        with self._io:
+            self._grab()                       # the buffered frame may be old
+            now = float(cv2.cvtColor(self._grab(), cv2.COLOR_BGR2GRAY).mean())
+            target = self.config.target_brightness
+            if abs(now - target) <= tolerance * target:
+                return None
+            exposure, gain, brightness = self._meter(self.config.exposure_max)
+            self.settings = replace(self.settings, exposure=exposure, gain=gain, brightness=round(brightness, 1))
+            return self.settings
+
     def _meter(self, exposure: int) -> tuple[int, int, float]:
         """Least gain (at `exposure`) that reaches the target brightness; if
         gain 0 is already too bright, the exposure that gets closest instead.
@@ -206,7 +231,8 @@ class Camera:
     def _grab(self) -> np.ndarray:
         if self._cap is None:
             raise CameraError("camera is not open")
-        ok, frame = self._cap.read()
+        with self._io:
+            ok, frame = self._cap.read()
         if not ok:
             raise CameraError("camera read failed")
         return frame

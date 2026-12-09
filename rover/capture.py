@@ -72,6 +72,8 @@ class Recorder:
                     if time.monotonic() < next_t:
                         continue
                     next_t += self.period
+                    if next_t < time.monotonic():  # camera was busy (relevel): don't burst to catch up
+                        next_t = time.monotonic() + self.period
                     odo = self.odometry() if self.odometry else None
                     more = self.extra() if self.extra else []
                     self.count += 1

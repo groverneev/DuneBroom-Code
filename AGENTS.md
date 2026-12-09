@@ -115,7 +115,7 @@ other pictures if needed
   motion (`diag_i2c_wiggle.py` hunts loose Uno-driver wires).
 - Tests: `python3 tests/test_gyro.py`, `tests/test_survey.py`,
   `tests/test_ground_shift.py`, `tests/test_detect_eval.py`,
-  `tests/test_analysis.py` (no pytest); also run on the laptop.
+  `tests/test_analysis.py`, `tests/test_camera.py` (no pytest); also run on the laptop.
 - Track wiring and calibration live in `config/rover.toml`; recalibrating
   never needs a reflash (firmware works in encoder ticks).
 
@@ -167,9 +167,12 @@ other pictures if needed
   corrections; turns to absolute headings) are written, simulated only
   (98% of turns within 1.5 deg).
 - **Capture (2):** 5 fps 1080p frames + odometry. Lock meters to brightness
-  120, exposure cap 2 ms. Open issues: lock is once per run, so frames blow
-  out going shade -> sun (re-lock between survey segments); blur while
-  moving (sharpness ~250 vs ~1100 still) comes mostly from camera shake.
+  120, exposure cap 2 ms. Surveys now re-meter gain/exposure at each
+  segment stop when a frame is >30% off target (`Camera.relevel`; focus and
+  white balance stay; logged as `relevel` events, exposure/gain per frame in
+  frames.csv): simulated only, check shade -> sun on the beach. Blur while
+  moving (sharpness ~250 vs ~1100 still) comes mostly from camera shake;
+  the analysis picks the sharpest frame per spot.
 - **Camera calibration (3) done:** `config/camera_calibration.json`. Camera
   269 mm up, level within 0.6 deg; a frame sees 374 x 210 mm at 0.194
   mm/px; fit RMS 0.94 px. If the camera moves: `live_view.py --snap S`, then
