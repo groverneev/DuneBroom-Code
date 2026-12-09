@@ -6,7 +6,8 @@
 Wraps ultralytics training, then copies the best weights to
 data/models/<name>.pt and scores them on the set's test split the way the
 rover cares about (tools/detect_eval.py: precision, recall, count error),
-writing data/models/<name>.json. Copy the chosen .pt to the Pi as
+writing data/models/<name>-on-<dataset folder>.json (--eval-only scores
+an existing model on another set's test split). Copy the chosen .pt to the Pi as
 data/models/trash.pt.
 
 Environment on the PC: uv venv with CUDA torch + ultralytics, e.g.
@@ -89,7 +90,8 @@ def main() -> None:
     gt_path = base / "test_gt.json"
     images = sorted((base / "images" / "test").glob("*.jpg"))
     pred, secs = predict_split(dest, images, args.imgsz)
-    (models / f"{args.name}-test-detections.json").write_text(json.dumps(pred))
+    on = base.name                       # reports are per test set: a model can be scored on several
+    (models / f"{args.name}-on-{on}-detections.json").write_text(json.dumps(pred))
     s = score(gt_path, pred)
     b = s["best"]
     report = {"name": args.name, "model": args.model, "imgsz": args.imgsz, "data": str(args.data),
@@ -97,7 +99,7 @@ def main() -> None:
               "best_f1_thresh": b["thresh"], "precision": round(b["precision"], 3), "recall": round(b["recall"], 3),
               "f1": round(b["f1"], 3), "count_err_rel": round(b["count_err_rel"], 3),
               "rows": [{k: (round(v, 3) if isinstance(v, float) else v) for k, v in r.items()} for r in s["rows"]]}
-    (models / f"{args.name}.json").write_text(json.dumps(report, indent=2))
+    (models / f"{args.name}-on-{on}.json").write_text(json.dumps(report, indent=2))
     print(f"test split ({len(images)} images): best F1 {b['f1']:.2f} at {b['thresh']:.2f}: precision "
           f"{b['precision']:.2f}, recall {b['recall']:.2f}, count error {b['count_err_rel']:.0%}; "
           f"{secs * 1000:.0f} ms/image here")

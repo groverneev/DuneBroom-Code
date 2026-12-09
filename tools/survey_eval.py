@@ -67,9 +67,15 @@ def evaluate(folder: Path, analysis: str = "analysis", truth_name: str = "truth.
         matches.append(d)
     extra = [k for k in range(len(found)) if k not in used_f]
     doubles = [k for k in extra if k in near_t]           # next to an item already matched
+    # False finds on a natural thing (shell, pebble...) rather than bare ground.
+    natural = truth.get("natural", [])
+    on_natural = [k for k in extra if k not in near_t and any(
+        math.hypot(found[k][1] - t["x_mm"], found[k][2] - t["y_mm"]) <= max(tol, t.get("size_mm", 0) / 2)
+        for t in natural)]
     n = len(expected)
     out.update(expected=n, truth_total=len(truth["items"]), matched=len(matches),
                missed=n - len(matches), false=len(extra) - len(doubles), double=len(doubles),
+               false_on_natural=len(on_natural),
                precision=len(matches) / len(found) if found else 1.0,
                recall=len(matches) / n if n else 1.0,
                count_error=len(found) - n, count_error_rel=(len(found) - n) / n if n else None,
@@ -89,7 +95,8 @@ def main() -> None:
     r = evaluate(args.survey, args.analysis, args.truth, args.tol)
     if "matched" in r:
         print(f"{r['expected']} true items on the ground seen ({r['truth_total']} in the plot); found {r['found']}: "
-              f"{r['matched']} right, {r['missed']} missed, {r['false']} false, {r['double']} counted twice")
+              f"{r['matched']} right, {r['missed']} missed, {r['false']} false ({r['false_on_natural']} on "
+              f"natural things), {r['double']} counted twice")
         print(f"precision {r['precision']:.2f}, recall {r['recall']:.2f}, median position error "
               f"{r['position_error_mm']} mm")
         print(f"count error {r['count_error']:+d} ({r['count_error_rel']:+.0%}); density {r['density']} vs true "
