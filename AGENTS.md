@@ -78,6 +78,9 @@ other pictures if needed
   keyring has a blank password so T3 isn't blocked by an unlock prompt
   (tokens are unencrypted on the SD card). Sudo needs no password
   (`/etc/sudoers.d/010_groverneev-nopasswd`); the login password is unchanged.
+  The C920's microphone is disabled in WirePlumber
+  (`~/.config/wireplumber/wireplumber.conf.d/50-disable-c920-mic.conf`):
+  AnyDesk streamed it as noise to the phone. Video is unaffected.
 - **Wi-Fi** (power saving off): home `marketwizard` (priority 0), then the
   field hotspots at priority -1: iPhone (connection `hotspot`; only
   advertises while its Personal Hotspot screen is open; turn on Maximize

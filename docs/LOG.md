@@ -14,6 +14,8 @@ commits and `AGENTS.md`.
 - Rewrote the gyro driver for the new chip: the Pi adds up the turn rate,
   re-zeroes it when the rover is still, and stops trusting the heading
   if readings drop out. Tested in simulation; real test after soldering.
+- Odd noises from the phone during AnyDesk: it was streaming the webcam's
+  microphone. Turned that microphone off on the Pi.
 
 ## 2026-11-30 — ~1 h
 - SAM 3 access request still pending at Meta; ran an unofficial copy of
