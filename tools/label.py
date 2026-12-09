@@ -1,0 +1,232 @@
+#!/usr/bin/env python3
+"""Label trash in frames from a phone browser (roadmap 9: the real ground truth).
+
+    python3 tools/label.py data/surveys/<run>         then open http://neev-rpi5-green.local:8001
+    python3 tools/label.py data/captures/<run> --pre data/detect/<model>/detections.json
+    python3 tools/label.py DIR --all                  every frame, not just the analysed ones
+
+Frames: for a survey with an analysis, the frames the analysis picked (the
+ones that matter for its count); otherwise every JPEG in DIR/frames or DIR.
+Each frame opens with boxes already drawn: the saved labels if any, else the
+detector's (the analysis' detections.json, or --pre) above --thresh. Fix
+them: tap a box to select it, Delete removes it; in Draw mode drag to add a
+box (Pan mode lets the page scroll and pinch-zoom). Next saves the frame as
+checked, including "nothing here" (a frame saved with no boxes is a verified
+empty frame, which trains the detector what isn't trash).
+
+Saved as COCO in DIR/labels.json after every frame:
+    python3 tools/detect_eval.py DIR/labels.json DIR/analysis/detections.json
+    python3 tools/coco_to_yolo.py --src DIR --out SET --test 0   (training set)
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import sys
+import threading
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+from urllib.parse import unquote
+
+import cv2
+
+
+class Store:
+    """Frames, pre-filled boxes and the COCO labels file."""
+
+    def __init__(self, folder: Path, pre: Path | None, thresh: float, all_frames: bool):
+        self.folder = folder
+        self.path = folder / "labels.json"
+        self.lock = threading.Lock()
+        if pre is None and (folder / "analysis" / "detections.json").exists():
+            pre = folder / "analysis" / "detections.json"
+        self.pre = {}
+        if pre is not None:
+            raw = json.loads(pre.read_text())
+            self.pre = {stem: [d["box"] for d in r["detections"] if d.get("trash", True) and d["score"] >= thresh]
+                        for stem, r in raw.items()}
+        imgs = sorted((folder / "frames").glob("*.jpg")) or sorted(folder.glob("*.jpg"))
+        if self.pre and not all_frames:
+            imgs = [p for p in imgs if p.stem in self.pre]
+        self.files = {p.stem: p for p in imgs}
+        self.order = [p.stem for p in imgs]
+        self.coco = json.loads(self.path.read_text()) if self.path.exists() else {
+            "images": [], "annotations": [], "categories": [{"id": 0, "name": "trash"}]}
+
+    def _image(self, stem: str):
+        return next((im for im in self.coco["images"] if Path(im["file_name"]).stem == stem), None)
+
+    def listing(self) -> list[dict]:
+        done = {Path(im["file_name"]).stem: im["id"] for im in self.coco["images"]}
+        counts: dict[int, int] = {}
+        for a in self.coco["annotations"]:
+            counts[a["image_id"]] = counts.get(a["image_id"], 0) + 1
+        return [{"stem": s, "done": s in done, "n": counts.get(done.get(s), 0)} for s in self.order]
+
+    def boxes(self, stem: str) -> dict:
+        with self.lock:
+            im = self._image(stem)
+            if im is not None:
+                bx = [[a["bbox"][0], a["bbox"][1], a["bbox"][0] + a["bbox"][2], a["bbox"][1] + a["bbox"][3]]
+                      for a in self.coco["annotations"] if a["image_id"] == im["id"]]
+                return {"boxes": bx, "source": "saved"}
+        return {"boxes": self.pre.get(stem, []), "source": "detector" if stem in self.pre else "none"}
+
+    def save(self, stem: str, boxes: list[list[float]]) -> None:
+        p = self.files[stem]
+        with self.lock:
+            im = self._image(stem)
+            if im is None:
+                h, w = _size(p)
+                im = {"id": max((i["id"] for i in self.coco["images"]), default=0) + 1,
+                      "file_name": p.relative_to(self.folder).as_posix(), "width": w, "height": h}
+                self.coco["images"].append(im)
+            self.coco["annotations"] = [a for a in self.coco["annotations"] if a["image_id"] != im["id"]]
+            next_id = max((a["id"] for a in self.coco["annotations"]), default=0) + 1
+            for k, (x0, y0, x1, y1) in enumerate(boxes):
+                x0, x1 = sorted((max(0.0, x0), min(float(im["width"]), x1)))
+                y0, y1 = sorted((max(0.0, y0), min(float(im["height"]), y1)))
+                if x1 - x0 >= 3 and y1 - y0 >= 3:
+                    self.coco["annotations"].append({"id": next_id + k, "image_id": im["id"], "category_id": 0,
+                                                     "bbox": [round(x0, 1), round(y0, 1), round(x1 - x0, 1),
+                                                              round(y1 - y0, 1)], "iscrowd": 0})
+            tmp = self.path.with_suffix(".tmp")
+            tmp.write_text(json.dumps(self.coco))
+            tmp.replace(self.path)
+
+
+def _size(p: Path) -> tuple[int, int]:
+    img = cv2.imread(str(p), cv2.IMREAD_UNCHANGED)
+    return img.shape[0], img.shape[1]
+
+
+PAGE = r"""<!doctype html><html><head><meta charset=utf-8>
+<meta name=viewport content="width=device-width,initial-scale=1">
+<title>DuneBroom labels</title>
+<style>
+body{margin:0;background:#111;color:#eee;font:15px system-ui,sans-serif}
+#bar{position:sticky;top:0;z-index:2;background:#222;padding:6px;display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+button{font:inherit;padding:8px 12px;border:0;border-radius:6px;background:#444;color:#eee}
+button.on{background:#2a7}#del{background:#a33}
+#wrap{overflow:auto}canvas{display:block;width:100%}
+#info{flex:1 1 100%;font-size:13px;color:#aaa}
+</style></head><body>
+<div id=bar>
+<button id=prev>&larr;</button><button id=next>Save &rarr;</button>
+<button id=mode>Pan</button><button id=zoom>1&times;</button><button id=del>Delete</button>
+<button id=todo>Next unchecked</button>
+<div id=info></div></div>
+<div id=wrap><canvas id=c></canvas></div>
+<script>
+let list=[],i=0,boxes=[],sel=-1,img=new Image(),draw=false,zoom=1,drag=null,source='';
+const c=document.getElementById('c'),g=c.getContext('2d'),info=document.getElementById('info');
+async function load(){list=await (await fetch('/api/list')).json();
+ const k=list.findIndex(f=>!f.done);i=k<0?0:k;show();}
+async function show(){const f=list[i];const r=await (await fetch('/api/boxes/'+f.stem)).json();
+ boxes=r.boxes.map(b=>b.slice());source=r.source;sel=-1;img=new Image();img.onload=paint;img.src='/img/'+f.stem;}
+function paint(){c.width=img.naturalWidth;c.height=img.naturalHeight;c.style.width=(100*zoom)+'%';
+ g.drawImage(img,0,0);const lw=Math.max(3,img.naturalWidth/400);
+ boxes.forEach((b,k)=>{g.lineWidth=k==sel?lw*2:lw;g.strokeStyle=k==sel?'#ff0':'#f33';
+  g.strokeRect(b[0],b[1],b[2]-b[0],b[3]-b[1]);});
+ if(drag&&drag.b){const b=drag.b;g.strokeStyle='#0ff';g.lineWidth=lw;g.strokeRect(b[0],b[1],b[2]-b[0],b[3]-b[1]);}
+ const done=list.filter(f=>f.done).length,f=list[i];
+ info.textContent=`${f.stem}  (${i+1}/${list.length}, ${done} checked)  ${boxes.length} boxes  from ${source}`+(f.done?'  [checked]':'');}
+function pt(e){const r=c.getBoundingClientRect();return[(e.clientX-r.left)*c.width/r.width,(e.clientY-r.top)*c.height/r.height];}
+function hit(p){let best=-1,area=1e18;boxes.forEach((b,k)=>{const a=(b[2]-b[0])*(b[3]-b[1]);
+ if(p[0]>=b[0]&&p[0]<=b[2]&&p[1]>=b[1]&&p[1]<=b[3]&&a<area){best=k;area=a;}});return best;}
+c.addEventListener('pointerdown',e=>{const p=pt(e);drag={p,moved:false,b:null};if(draw)c.setPointerCapture(e.pointerId);});
+c.addEventListener('pointermove',e=>{if(!drag||!draw)return;const p=pt(e),q=drag.p;
+ if(Math.hypot(p[0]-q[0],p[1]-q[1])>8){drag.moved=true;
+  drag.b=[Math.min(p[0],q[0]),Math.min(p[1],q[1]),Math.max(p[0],q[0]),Math.max(p[1],q[1])];paint();}});
+c.addEventListener('pointerup',e=>{if(!drag)return;
+ if(drag.moved&&drag.b){const b=drag.b;if(b[2]-b[0]>6&&b[3]-b[1]>6){boxes.push(b);sel=boxes.length-1;}}
+ else{const k=hit(drag.p);sel=(k==sel)?-1:k;}drag=null;paint();});
+function mode(){draw=!draw;const m=document.getElementById('mode');m.textContent=draw?'Draw':'Pan';
+ m.className=draw?'on':'';c.style.touchAction=draw?'none':'auto';}
+document.getElementById('mode').onclick=mode;
+document.getElementById('zoom').onclick=()=>{zoom=zoom==1?2:zoom==2?3:1;
+ document.getElementById('zoom').textContent=zoom+'×';paint();};
+document.getElementById('del').onclick=()=>{if(sel>=0){boxes.splice(sel,1);sel=-1;paint();}};
+async function save(){const f=list[i];await fetch('/api/save/'+f.stem,{method:'POST',body:JSON.stringify(boxes)});
+ f.done=true;f.n=boxes.length;}
+document.getElementById('next').onclick=async()=>{await save();if(i<list.length-1)i++;show();};
+document.getElementById('prev').onclick=()=>{if(i>0)i--;show();};
+document.getElementById('todo').onclick=()=>{const k=list.findIndex((f,j)=>!f.done&&j>i);
+ const k2=k<0?list.findIndex(f=>!f.done):k;if(k2>=0){i=k2;show();}};
+document.addEventListener('keydown',e=>{if(e.key=='Delete'||e.key=='Backspace')document.getElementById('del').click();
+ if(e.key=='ArrowRight')document.getElementById('next').click();if(e.key=='ArrowLeft')document.getElementById('prev').click();
+ if(e.key=='d')mode();});
+load();
+</script></body></html>"""
+
+
+def make_handler(store: Store):
+    class Handler(BaseHTTPRequestHandler):
+        def log_message(self, *a):
+            pass
+
+        def _send(self, body: bytes, ctype: str, code: int = 200):
+            self.send_response(code)
+            self.send_header("Content-Type", ctype)
+            self.send_header("Content-Length", str(len(body)))
+            self.send_header("Cache-Control", "no-store")
+            self.end_headers()
+            self.wfile.write(body)
+
+        def do_GET(self):
+            path = unquote(self.path.split("?")[0])
+            if path == "/":
+                self._send(PAGE.encode(), "text/html; charset=utf-8")
+            elif path == "/api/list":
+                self._send(json.dumps(store.listing()).encode(), "application/json")
+            elif path.startswith("/api/boxes/") and path[11:] in store.files:
+                self._send(json.dumps(store.boxes(path[11:])).encode(), "application/json")
+            elif path.startswith("/img/") and path[5:] in store.files:
+                self._send(store.files[path[5:]].read_bytes(), "image/jpeg")
+            else:
+                self._send(b"not found", "text/plain", 404)
+
+        def do_POST(self):
+            path = unquote(self.path)
+            stem = path[len("/api/save/"):]
+            if not path.startswith("/api/save/") or stem not in store.files:
+                self._send(b"not found", "text/plain", 404)
+                return
+            body = self.rfile.read(int(self.headers.get("Content-Length", 0)))
+            try:
+                boxes = [[float(v) for v in b[:4]] for b in json.loads(body)]
+            except (ValueError, TypeError, IndexError):
+                self._send(b"bad boxes", "text/plain", 400)
+                return
+            store.save(stem, boxes)
+            self._send(b"ok", "text/plain")
+    return Handler
+
+
+def main() -> None:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("folder", type=Path)
+    ap.add_argument("--pre", type=Path, help="detections.json to pre-fill boxes (default: the analysis')")
+    ap.add_argument("--thresh", type=float, default=0.25, help="pre-filled boxes need at least this score")
+    ap.add_argument("--all", action="store_true", help="every frame, not only the ones with detections")
+    ap.add_argument("--port", type=int, default=8001)
+    args = ap.parse_args()
+    store = Store(args.folder, args.pre, args.thresh, args.all)
+    if not store.order:
+        sys.exit(f"no frames in {args.folder}")
+    done = sum(f["done"] for f in store.listing())
+    print(f"{len(store.order)} frames ({done} checked); labels -> {store.path}")
+    print(f"open http://<this machine>:{args.port}   (Pi: http://neev-rpi5-green.local:{args.port})")
+    server = ThreadingHTTPServer(("0.0.0.0", args.port), make_handler(store))
+    server.daemon_threads = True
+    try:
+        server.serve_forever()
+    except KeyboardInterrupt:
+        pass
+    finally:
+        server.server_close()
+
+
+if __name__ == "__main__":
+    main()
