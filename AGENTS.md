@@ -106,7 +106,8 @@ other pictures if needed
   the top of the sketch); `tools/rover_cli.py` and `tools/diag_*.py` test
   motion (`diag_i2c_wiggle.py` hunts loose Uno-driver wires).
 - Tests: `python3 tests/test_gyro.py`, `tests/test_survey.py`,
-  `tests/test_ground_shift.py`, `tests/test_detect_eval.py` (no pytest); also run on the laptop.
+  `tests/test_ground_shift.py`, `tests/test_detect_eval.py`,
+  `tests/test_bepli_to_yolo.py` (no pytest); also run on the laptop.
 - Track wiring and calibration live in `config/rover.toml`; recalibrating
   never needs a reflash (firmware works in encoder ticks).
 
@@ -198,8 +199,11 @@ other pictures if needed
   one-class YOLO set + test_gt.json; train on the PC (RTX 5070 Ti, uv
   Python 3.11 with CUDA torch + ultralytics), weights to
   `data/models/trash.pt` on the Pi, run with `detect_trial.py --model yolo`.
-  YOLO11n on the Pi CPU: inference 0.5 s/frame at 640. Next: first BePLi
-  model + zero-shot baseline on its test split, then real beach frames. Slow on the Pi: run only on new-ground frames, or on the laptop.
+  YOLO11n on the Pi CPU: inference 0.5 s/frame at 640. BePLi items are
+  ~10x smaller in pixels than ours, so `--zoom N` writes crops zoomed to
+  our scale (items 24-240 px at 640). Overnight run on the PC: YOLO11n on
+  plain BePLi (1024) vs zoomed (640), then YOLO11s on the winner, scored on
+  both test splits. Next: those results + zero-shot baseline, then real beach frames. Slow on the Pi: run only on new-ground frames, or on the laptop.
 - **Phone-only control works** from a cold boot on home Wi-Fi; untested with
   only the hotspot around (home has priority, so test away from home).
 - **Watch:** I2C between Uno and driver (a loose SDA wire once lost a stop;
