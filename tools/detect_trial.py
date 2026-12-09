@@ -5,6 +5,7 @@ Needs the ML venv on the Pi (~/dbml: torch, transformers, ultralytics):
 
     ~/dbml/bin/python tools/detect_trial.py --model owlv2 data/detect/scenes/*.jpg
     ~/dbml/bin/python tools/detect_trial.py --model yoloworld --thresh 0.05 IMG...
+    ~/dbml/bin/python tools/detect_trial.py --model yoloe --imgsz 640 --out yoloe640 IMG...
     models: owlv2, yoloworld, yoloe, yoloe-pf (prompt-free: names what it
     sees), gdino (Grounding DINO base), llmdet, mmgdino (MM-Grounding-DINO),
     litter (YOLOv8n trained on litter), sam3 (ungated mirror jetjodh/sam3 of facebook/sam3, whose access
@@ -13,7 +14,8 @@ Needs the ML venv on the Pi (~/dbml: torch, transformers, ultralytics):
 Natural things (shells, leaves, stones...) are prompted too, so the model can
 call them that instead of forcing them into a trash class; only trash
 labels count. Writes boxed pictures and detections.json to
-data/detect/<model>/ and prints each frame's finds and time.
+data/detect/<model or --out>/ and prints each frame's finds and time;
+tools/detect_eval.py scores that json against hand labels.
 """
 
 from __future__ import annotations
@@ -218,13 +220,16 @@ def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--model", choices=MODELS, required=True)
     parser.add_argument("--thresh", type=float, default=0.1)
+    parser.add_argument("--imgsz", type=int, help="inference size for the YOLO models (default 1280)")
+    parser.add_argument("--out", help="output folder name under data/detect/ (default: the model name)")
     parser.add_argument("images", nargs="+")
     args = parser.parse_args()
 
     t = time.perf_counter()
-    run = MODELS[args.model]()
+    kw = {"imgsz": args.imgsz} if args.imgsz else {}
+    run = MODELS[args.model](**kw)
     print(f"{args.model} loaded in {time.perf_counter() - t:.1f} s", flush=True)
-    out_dir = OUT / args.model
+    out_dir = OUT / (args.out or args.model)
     out_dir.mkdir(parents=True, exist_ok=True)
     results = {}
     for path in args.images:

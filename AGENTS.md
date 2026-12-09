@@ -177,9 +177,14 @@ other pictures if needed
   mirror `jetjodh/sam3` (facebook/sam3 access still pending): on backyard
   frames it boxed the wrapper and paper scraps and skipped twigs, but split
   the wrapper into overlapping boxes and once boxed the whole frame; 27
-  s/frame on the laptop CPU, Pi untimed. Next: YOLOE at imgsz 640 and visual
-  prompts; real beach frames and a small hand-labelled set. Slow on the Pi:
-  run only on new-ground frames, or on the laptop.
+  s/frame on the laptop CPU, Pi untimed. YOLOE on the Pi: 15 s/frame at
+  1280 (splits zip ties into several boxes), 4 s at 640 (misses one).
+  `tools/detect_eval.py GT.json detections.json [--merge]` scores against
+  COCO labels (precision/recall/count error; `--merge` joins overlapping
+  boxes into one item). Training YOLO11n on the Pi CPU: ~1 s/image/epoch;
+  inference 0.5 s/frame. Next: score models on BePLi v2 (public beach
+  plastic set, COCO masks, downloading to `~/datasets/bepli2`), then real
+  beach frames. Slow on the Pi: run only on new-ground frames, or on the laptop.
 - **Phone-only control works** from a cold boot on home Wi-Fi; untested with
   only the hotspot around (home has priority, so test away from home).
 - **Watch:** I2C between Uno and driver (a loose SDA wire once lost a stop;
