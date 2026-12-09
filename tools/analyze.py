@@ -5,6 +5,8 @@
     python3 tools/analyze.py data/surveys/<run> --detections FILE    boxes from an earlier run
                                                                      (e.g. analysis/detections.json, oracle.json)
     python3 tools/analyze.py ... --model yoloe --thresh 0.1          any detect_trial.py model
+    python3 tools/analyze.py ... --pose hybrid                       surveys without the gyro: headings
+                                                                     from image rotation (ground shift)
 
 The detector needs the ML venv (Pi: ~/dbml/bin/python). Writes
 <run>/analysis/: summary.json (count, area seen, density), items.csv (one
@@ -33,6 +35,10 @@ def main() -> None:
     ap.add_argument("--weights", help="weights for --model yolo (default data/models/trash.pt)")
     ap.add_argument("--imgsz", type=int)
     ap.add_argument("--thresh", type=float, help="score threshold (default: config [analysis] thresh)")
+    ap.add_argument("--pose", choices=["odometry", "hybrid"],
+                    help="hybrid: heading from image rotation (for surveys without the gyro); default: config")
+    ap.add_argument("--owner", choices=["auto", "band", "first"],
+                    help="which lane counts ground two lanes saw (default: config; auto = band, or first with hybrid)")
     ap.add_argument("--all-frames", action="store_true", help="detect on every lane frame, not just picked ones")
     ap.add_argument("--out", default="analysis", help="output folder name inside the survey")
     args = ap.parse_args()
@@ -40,6 +46,10 @@ def main() -> None:
     settings = load_analysis_settings()
     if args.thresh is not None:
         settings = dataclasses.replace(settings, thresh=args.thresh)
+    if args.pose:
+        settings = dataclasses.replace(settings, pose=args.pose)
+    if args.owner:
+        settings = dataclasses.replace(settings, owner=args.owner)
     detections, detector, name = None, None, args.model
     if args.detections:
         p = args.detections if args.detections.exists() else args.survey / args.detections

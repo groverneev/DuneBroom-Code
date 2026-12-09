@@ -13,12 +13,12 @@ Runs after the survey, on the Pi or a laptop, from the survey folder alone
    camera height) -> rover pose from odometry -> plot coordinates.
 4. Count once. Within a lane, sightings of one item in successive frames
    land on the same ground and are joined (never two boxes of one frame).
-   Neighbouring lanes overlap too, but odometry drifts between lanes (tens
-   of cm with no gyro), so instead each lane owns the band of ground nearer
-   its centre line than its neighbours': an item in another lane's band is
-   left to that lane.
-5. Area: the ground the picked frames saw, inside the plot and each lane's
-   band. Density = items / that area, so missed ground doesn't dilute it.
+   Neighbouring lanes overlap too, and odometry drifts between lanes (tens
+   of cm with no gyro), so ground seen by two lanes belongs to one: with
+   odometry poses, the lane whose planned line is nearer ("band"); with
+   hybrid poses (image headings), the lane that saw it first ("first").
+5. Area: the ground the picked frames saw inside the plot, each lane only
+   its own. Density = items / that area, so missed ground doesn't dilute it.
 
 Plot coordinates (mm): origin at the plot's start corner, y along the plot
 (the direction the rover starts in), x across it toward the side the lanes
@@ -51,6 +51,8 @@ class AnalysisSettings:
     max_item_mm: float    # picked frames overlap by this much along a lane
     match_mm: float       # sightings whose centres are this close are one item
     thresh: float         # detector score threshold
+    pose: str = "odometry"   # or "hybrid": heading from image rotation, distance from the encoders
+    owner: str = "auto"      # which lane counts shared ground: band / first / auto (band for odometry poses)
 
 
 def load_analysis_settings(path: str | Path = DEFAULT_CONFIG_PATH) -> AnalysisSettings:
@@ -59,7 +61,12 @@ def load_analysis_settings(path: str | Path = DEFAULT_CONFIG_PATH) -> AnalysisSe
     s = AnalysisSettings(image_forward=a.get("image_forward", "top"),
                          max_item_mm=float(a.get("max_item_mm", 80)),
                          match_mm=float(a.get("match_mm", 30)),
-                         thresh=float(a.get("thresh", 0.25)))
+                         thresh=float(a.get("thresh", 0.25)),
+                         pose=a.get("pose", "odometry"), owner=a.get("owner", "auto"))
+    if s.owner not in ("auto", "band", "first"):
+        raise ValueError("analysis owner must be auto, band or first")
+    if s.pose not in ("odometry", "hybrid"):
+        raise ValueError("analysis pose must be odometry or hybrid")
     if s.image_forward not in ("top", "bottom", "left", "right"):
         raise ValueError("analysis image_forward must be top, bottom, left or right")
     return s
@@ -127,6 +134,7 @@ class Frame:
     pose: tuple[float, float, float]     # odometry x, y (mm), yaw (deg)
     phase: str
     lane: int
+    ticks: tuple[int, int] = (0, 0)      # left, right encoder totals
     sharpness: float = 0.0
 
     @property
@@ -141,8 +149,9 @@ def load_frames(folder: Path) -> list[Frame]:
     for r in rows:
         if r.get("x_mm", "") == "":
             continue
+        ticks = (int(r.get("enc_left") or 0), int(r.get("enc_right") or 0))
         out.append(Frame(int(r["index"]), r["file"], (float(r["x_mm"]), float(r["y_mm"]), float(r["yaw"])),
-                         r.get("phase", "lane"), int(r.get("lane") or 0)))
+                         r.get("phase", "lane"), int(r.get("lane") or 0), ticks))
     return out
 
 
@@ -188,6 +197,45 @@ def pick_frames(frames: list[Frame], geo: Geometry, folder: Path, overlap_mm: fl
             picks.append(last)
         picked += [frs[i] for i in picks]
     return picked
+
+
+def hybrid_poses(frames: list[Frame], folder: Path, model: CameraModel, ticks_per_mm: float,
+                 min_response: float = 0.08, log=print) -> int:
+    """Re-derive every frame's pose: heading changes from the image rotation
+    between successive frames (ground shift), distance from the encoders.
+    Skid turns scatter ~10% by encoder counts, so without a gyro the heading
+    is the weak part of odometry; the image rotation doesn't care how the
+    camera is mounted (any in-plane mount turns the same way). Pairs whose
+    match is weak, or where the encoders didn't move, keep odometry's turn.
+    Changes frames in place; returns how many pairs used the image."""
+    from rover.ground_shift import ShiftEstimator
+    est = ShiftEstimator(model)
+    x, y, yaw = frames[0].pose
+    used = 0
+    prev, prev_p = frames[0], None
+    for k, f in enumerate(frames):
+        if k == 0:
+            prev_p = est.prepare(cv2.imread(str(folder / f.file), cv2.IMREAD_GRAYSCALE))
+            continue
+        dl, dr = f.ticks[0] - prev.ticks[0], f.ticks[1] - prev.ticks[1]
+        d_odo = f.pose[2] - prev.pose[2]
+        if dl == 0 and dr == 0:          # standing still: nothing moved, keep the reference frame
+            f.pose = (x, y, yaw)
+            continue
+        p = est.prepare(cv2.imread(str(folder / f.file), cv2.IMREAD_GRAYSCALE))
+        s = est.estimate(prev_p, p)
+        d_yaw = d_odo
+        if s.response >= min_response and abs(s.rot_deg - d_odo) < 30:
+            d_yaw = s.rot_deg
+            used += 1
+        ds = (dl + dr) / 2 / ticks_per_mm
+        mid = math.radians(yaw + d_yaw / 2)
+        x, y, yaw = x + ds * math.sin(mid), y + ds * math.cos(mid), yaw + d_yaw
+        f.pose = (x, y, yaw)
+        prev, prev_p = f, p
+        if k % 100 == 0:
+            log(f"  poses {k}/{len(frames)}")
+    return used
 
 
 # ---- detections on the plot ----
@@ -289,46 +337,53 @@ class Item:
         return max(s.score for s in self.sightings)
 
 
-def count_items(sightings: list[Sighting], geo: Geometry, match_mm: float) -> list[Item]:
-    """Group each lane's sightings into items; keep the items inside the plot
-    and the lane's own band."""
+def lane_ground(picked: list[Frame], geo: Geometry, owner: str) -> dict[int, np.ndarray]:
+    """Ground each lane owns, as rasters (CELL_MM cells, row 0 = plot y 0):
+    what its picked frames saw inside the plot, and then
+      band:  only its own band (nearer its planned line than the
+             neighbours'): safe when odometry drifts between lanes;
+      first: only ground no earlier lane saw: uses all the ground seen,
+             but needs poses that agree between lanes (gyro or hybrid)."""
+    nx, ny = math.ceil(geo.width / CELL_MM), math.ceil(geo.length / CELL_MM)
+    xs = (np.arange(nx) + 0.5) * CELL_MM
+    seen = np.zeros((ny, nx), np.uint8)
+    by_lane: dict[int, list[Frame]] = {}
+    for f in picked:
+        by_lane.setdefault(f.lane, []).append(f)
+    owned = {}
+    for lane in sorted(by_lane):
+        m = np.zeros_like(seen)
+        for f in by_lane[lane]:
+            cv2.fillConvexPoly(m, np.round(geo.footprint(f.pose) / CELL_MM - 0.5).astype(np.int32), 1)
+        if owner == "band":
+            lo, hi = geo.bands[lane] if lane < len(geo.bands) else (-math.inf, math.inf)
+            m[:, (xs < lo) | (xs >= hi)] = 0
+        else:
+            m &= 1 - seen
+        seen |= m
+        owned[lane] = m
+    return owned
+
+
+def count_items(sightings: list[Sighting], match_mm: float, owned: dict[int, np.ndarray]) -> list[Item]:
+    """Group each lane's sightings into items; keep the items on ground the lane owns."""
     by_lane: dict[int, list[Sighting]] = {}
     for s in sightings:
         by_lane.setdefault(s.frame.lane, []).append(s)
     items: list[Item] = []
     for lane, ss in sorted(by_lane.items()):
+        m = owned.get(lane)
         for g in group(ss, match_mm):
             # The best view: a whole one, then the biggest, then the highest score.
             best = max(g, key=lambda s: (s.whole, s.size_mm, s.score))
-            x, y = best.centre
-            lo, hi = geo.bands[lane] if lane < len(geo.bands) else (-math.inf, math.inf)
-            if not (lo <= x < hi and 0 <= x <= geo.width and 0 <= y <= geo.length):
+            i, j = int(best.centre[1] // CELL_MM), int(best.centre[0] // CELL_MM)
+            if m is None or not (0 <= i < m.shape[0] and 0 <= j < m.shape[1] and m[i, j]):
                 continue
             item = Item(len(items) + 1, lane, best, g)
             for s in g:
                 s.item = item.id
             items.append(item)
     return items
-
-
-def coverage(picked: list[Frame], geo: Geometry) -> np.ndarray:
-    """Raster (CELL_MM cells, row 0 = plot y 0) of ground the picked frames
-    saw inside the plot, each lane counted only inside its own band."""
-    nx, ny = math.ceil(geo.width / CELL_MM), math.ceil(geo.length / CELL_MM)
-    total = np.zeros((ny, nx), np.uint8)
-    xs = (np.arange(nx) + 0.5) * CELL_MM
-    by_lane: dict[int, list[Frame]] = {}
-    for f in picked:
-        by_lane.setdefault(f.lane, []).append(f)
-    for lane, frs in by_lane.items():
-        m = np.zeros_like(total)
-        for f in frs:
-            poly = np.round(geo.footprint(f.pose) / CELL_MM - 0.5).astype(np.int32)
-            cv2.fillConvexPoly(m, poly, 1)
-        lo, hi = geo.bands[lane] if lane < len(geo.bands) else (-math.inf, math.inf)
-        m[:, (xs < lo) | (xs >= hi)] = 0
-        total |= m
-    return total
 
 
 # ---- the whole job ----
@@ -357,6 +412,13 @@ def analyze(folder: Path, detector=None, detections: dict | None = None,
     plan = json.loads((folder / "plan.json").read_text())
     geo = Geometry(model, plan, settings.image_forward)
     frames = load_frames(folder)
+    t0 = time.perf_counter()
+    if settings.pose == "hybrid":
+        from rover.config import load_config
+        used = hybrid_poses(frames, folder, model, load_config().ticks_per_mm, log=log)
+        log(f"hybrid poses: image heading on {used} of {len(frames) - 1} frame pairs "
+            f"({time.perf_counter() - t0:.0f} s); end yaw {frames[-1].pose[2]:.1f} deg")
+    t_pose = time.perf_counter() - t0
     t0 = time.perf_counter()
     if all_frames:
         picked = [f for f in frames if f.phase == "lane"]
@@ -390,8 +452,12 @@ def analyze(folder: Path, detector=None, detections: dict | None = None,
         dets = [(d["label"], d["score"], d["box"]) for d in detections[f.stem]["detections"]
                 if d.get("trash", True) and d["score"] >= settings.thresh]
         sightings += place(f, dets, geo)
-    items = count_items(sightings, geo, settings.match_mm)
-    covered = coverage(picked, geo)
+    owner = settings.owner if settings.owner != "auto" else ("band" if settings.pose == "odometry" else "first")
+    owned = lane_ground(picked, geo, owner)
+    items = count_items(sightings, settings.match_mm, owned)
+    covered = np.zeros((math.ceil(geo.length / CELL_MM), math.ceil(geo.width / CELL_MM)), np.uint8)
+    for m in owned.values():
+        covered |= m
     area_m2 = float(covered.sum()) * CELL_MM ** 2 / 1e6
     plot_m2 = geo.width * geo.length / 1e6
     per_lane = []
@@ -412,7 +478,10 @@ def analyze(folder: Path, detector=None, detections: dict | None = None,
         "frames_picked": len(picked),
         "sightings": len(sightings),
         "frames_detected_now": ran,
-        "seconds": {"pick": round(t_pick, 1), "detect": round(t_detect, 1),
+        "pose": settings.pose,
+        "owner": owner,
+        "end_pose": [round(v, 1) for v in frames[-1].pose] if frames else None,
+        "seconds": {"pose": round(t_pose, 1), "pick": round(t_pick, 1), "detect": round(t_detect, 1),
                     "per_frame": round(t_detect / ran, 2) if ran else None},
         "per_lane": per_lane,
         "settings": {"image_forward": settings.image_forward, "max_item_mm": settings.max_item_mm,

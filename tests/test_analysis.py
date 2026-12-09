@@ -99,6 +99,25 @@ def test_synthetic_survey():
             assert (folder / "analysis" / name).exists(), name
 
 
+def test_hybrid_heading_without_gyro():
+    """No gyro: odometry's heading is off by the turn scatter; image
+    rotation between frames gets the true heading back."""
+    import dataclasses
+    plan = make_plan(800, 1000, load_survey_settings())
+    beach = Beach(plan.width_mm, plan.length_mm, res=1.0, seed=7)
+    beach.scatter(10, 10)
+    settings = dataclasses.replace(load_analysis_settings(), pose="hybrid")
+    with tempfile.TemporaryDirectory() as d:
+        folder = Path(d)
+        film_survey(folder, beach, plan, MODEL, settings.image_forward, gyro=False, seed=7, log=lambda *a: None)
+        true_yaw = json.loads((folder / "truth.json").read_text())["true_poses"][-1][2]
+        odo_yaw = load_frames(folder)[-1].pose[2]
+        res = analyze(folder, detections=json.loads((folder / "oracle.json").read_text()), settings=settings,
+                      log=lambda *a: None)
+        assert abs(odo_yaw - true_yaw) > 4, (odo_yaw, true_yaw)       # the sim really did scatter
+        assert abs(res.summary["end_pose"][2] - true_yaw) < 1.5, (res.summary["end_pose"], true_yaw)
+
+
 if __name__ == "__main__":
     for name, fn in list(globals().items()):
         if name.startswith("test_"):

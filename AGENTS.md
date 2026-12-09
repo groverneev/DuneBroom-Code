@@ -212,9 +212,11 @@ other pictures if needed
   image_forward = "top"` is from the contact sheets, unconfirmed), joins
   sightings within a lane, and gives each lane the band nearest its line;
   density = items / ground actually seen. On synthetic plots with true
-  boxes: count within 1-2% with the gyro; with `--no-gyro` turn scatter
-  skews lanes ~20 deg and the count is ~17% off (double counts + misses), so
-  surveys need the gyro (or ground-shift headings).
+  boxes: count within 1-2% with the gyro. Without it, turn scatter skews
+  lanes ~20 deg (count 15-30% off, much of the plot unseen); `analyze.py
+  --pose hybrid` takes headings from image rotation between frames (mount
+  independent) and distance from encoders: end heading within 0.5 deg,
+  count +4-8% on what was seen. Use it for the `--no-gyro` sand survey.
 - **Phone-only control works** from a cold boot on home Wi-Fi; untested with
   only the hotspot around (home has priority, so test away from home).
 - **Watch:** I2C between Uno and driver (a loose SDA wire once lost a stop;
