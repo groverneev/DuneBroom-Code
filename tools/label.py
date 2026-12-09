@@ -137,10 +137,10 @@ button.on{background:#2a7}#del{background:#a33}
 <script>
 let list=[],i=0,boxes=[],sel=-1,img=new Image(),draw=false,zoom=1,drag=null,source='';
 const c=document.getElementById('c'),g=c.getContext('2d'),info=document.getElementById('info');
-async function load(){list=await (await fetch('/api/list')).json();
+async function load(){list=await (await fetch('api/list')).json();
  const k=list.findIndex(f=>!f.done);i=k<0?0:k;show();}
-async function show(){const f=list[i];const r=await (await fetch('/api/boxes/'+f.stem)).json();
- boxes=r.boxes.map(b=>b.slice());source=r.source;sel=-1;img=new Image();img.onload=paint;img.src='/img/'+f.stem;}
+async function show(){const f=list[i];const r=await (await fetch('api/boxes/'+f.stem)).json();
+ boxes=r.boxes.map(b=>b.slice());source=r.source;sel=-1;img=new Image();img.onload=paint;img.src='img/'+f.stem;}
 function paint(){c.width=img.naturalWidth;c.height=img.naturalHeight;c.style.width=(100*zoom)+'%';
  g.drawImage(img,0,0);const lw=Math.max(3,img.naturalWidth/400);
  boxes.forEach((b,k)=>{g.lineWidth=k==sel?lw*2:lw;g.strokeStyle=k==sel?'#ff0':'#f33';
@@ -164,7 +164,7 @@ document.getElementById('mode').onclick=mode;
 document.getElementById('zoom').onclick=()=>{zoom=zoom==1?2:zoom==2?3:1;
  document.getElementById('zoom').textContent=zoom+'×';paint();};
 document.getElementById('del').onclick=()=>{if(sel>=0){boxes.splice(sel,1);sel=-1;paint();}};
-async function save(){const f=list[i];await fetch('/api/save/'+f.stem,{method:'POST',body:JSON.stringify(boxes)});
+async function save(){const f=list[i];await fetch('api/save/'+f.stem,{method:'POST',body:JSON.stringify(boxes)});
  f.done=true;f.n=boxes.length;}
 document.getElementById('next').onclick=async()=>{await save();if(i<list.length-1)i++;show();};
 document.getElementById('prev').onclick=()=>{if(i>0)i--;show();};
@@ -177,46 +177,46 @@ load();
 </script></body></html>"""
 
 
+def route(store: Store, method: str, path: str, body: bytes = b"") -> tuple[int, str, bytes]:
+    """One request (path relative to the page, e.g. "api/list"): (status, content type, body)."""
+    if method == "GET":
+        if path == "":
+            return 200, "text/html; charset=utf-8", PAGE.encode()
+        if path == "api/list":
+            return 200, "application/json", json.dumps(store.listing()).encode()
+        if path.startswith("api/boxes/") and path[10:] in store.files:
+            return 200, "application/json", json.dumps(store.boxes(path[10:])).encode()
+        if path.startswith("img/") and path[4:] in store.files:
+            return 200, "image/jpeg", store.files[path[4:]].read_bytes()
+    elif method == "POST" and path.startswith("api/save/") and path[9:] in store.files:
+        try:
+            boxes = [[float(v) for v in b[:4]] for b in json.loads(body)]
+        except (ValueError, TypeError, IndexError):
+            return 400, "text/plain", b"bad boxes"
+        store.save(path[9:], boxes)
+        return 200, "text/plain", b"ok"
+    return 404, "text/plain", b"not found"
+
+
 def make_handler(store: Store):
     class Handler(BaseHTTPRequestHandler):
         def log_message(self, *a):
             pass
 
-        def _send(self, body: bytes, ctype: str, code: int = 200):
+        def _reply(self, method: str, body: bytes = b""):
+            code, ctype, out = route(store, method, unquote(self.path.split("?")[0]).lstrip("/"), body)
             self.send_response(code)
             self.send_header("Content-Type", ctype)
-            self.send_header("Content-Length", str(len(body)))
+            self.send_header("Content-Length", str(len(out)))
             self.send_header("Cache-Control", "no-store")
             self.end_headers()
-            self.wfile.write(body)
+            self.wfile.write(out)
 
         def do_GET(self):
-            path = unquote(self.path.split("?")[0])
-            if path == "/":
-                self._send(PAGE.encode(), "text/html; charset=utf-8")
-            elif path == "/api/list":
-                self._send(json.dumps(store.listing()).encode(), "application/json")
-            elif path.startswith("/api/boxes/") and path[11:] in store.files:
-                self._send(json.dumps(store.boxes(path[11:])).encode(), "application/json")
-            elif path.startswith("/img/") and path[5:] in store.files:
-                self._send(store.files[path[5:]].read_bytes(), "image/jpeg")
-            else:
-                self._send(b"not found", "text/plain", 404)
+            self._reply("GET")
 
         def do_POST(self):
-            path = unquote(self.path)
-            stem = path[len("/api/save/"):]
-            if not path.startswith("/api/save/") or stem not in store.files:
-                self._send(b"not found", "text/plain", 404)
-                return
-            body = self.rfile.read(int(self.headers.get("Content-Length", 0)))
-            try:
-                boxes = [[float(v) for v in b[:4]] for b in json.loads(body)]
-            except (ValueError, TypeError, IndexError):
-                self._send(b"bad boxes", "text/plain", 400)
-                return
-            store.save(stem, boxes)
-            self._send(b"ok", "text/plain")
+            self._reply("POST", self.rfile.read(int(self.headers.get("Content-Length", 0))))
     return Handler
 
 

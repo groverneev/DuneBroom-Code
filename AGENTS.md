@@ -107,7 +107,10 @@ other pictures if needed
   `tools/survey_eval.py` scores it against `truth.json`;
   `tools/synth_survey.py` films a painted beach with the simulated rover
   (truth + oracle boxes included) to test all of that without hardware.
-  `tools/review_items.py <run>` (phone page, :8002): tap counted items
+  `tools/field.py` (phone page, :8080): all surveys with count/density,
+  map, start an analysis (no motors), review and label each survey; the
+  same review/label pages also run alone:
+  `tools/review_items.py <run>` (:8002): tap counted items
   that aren't trash -> checked density + precision in minutes.
   `tools/label.py DIR` (:8001) checks/fixes the detector's boxes frame by
   frame into DIR/labels.json (COCO, for detect_eval and training via
@@ -148,7 +151,7 @@ other pictures if needed
 7. Count each item once (new-ground strips + lane bands).
 8. Results: density, per-item CSV, detection map, summary JSON.
 9. Evaluation tools: ground-truth format, replay, precision/recall, MAPE, CV.
-10. Some form of Field UI
+10. Some form of Field UI (`tools/field.py`: results, review, labels)
 
 ## Status (2026-12-09)
 

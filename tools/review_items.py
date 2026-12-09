@@ -81,13 +81,13 @@ align-items:center;justify-content:center;font-size:64px;color:#f44}</style></he
 <div id=top></div><div id=grid></div>
 <script>
 let st;
-async function load(){st=await (await fetch('/api/state')).json();
+async function load(){st=await (await fetch('api/state')).json();
  const g=document.getElementById('grid');g.innerHTML='';
  st.items.forEach(it=>{const d=document.createElement('div');d.className='t';d.id='i'+it.id;
-  d.innerHTML=`<img loading=lazy src="/crop/${it.id}"><span>${it.id} · ${it.score} · ${it.size} mm</span>`;
-  d.onclick=async()=>{await fetch('/api/toggle/'+it.id,{method:'POST'});refresh();};g.appendChild(d);});
+  d.innerHTML=`<img loading=lazy src="crop/${it.id}"><span>${it.id} · ${it.score} · ${it.size} mm</span>`;
+  d.onclick=async()=>{await fetch('api/toggle/'+it.id,{method:'POST'});refresh();};g.appendChild(d);});
  paint();}
-async function refresh(){st=await (await fetch('/api/state')).json();paint();}
+async function refresh(){st=await (await fetch('api/state')).json();paint();}
 function paint(){const rej=new Set(st.rejected);
  st.items.forEach(it=>document.getElementById('i'+it.id).classList.toggle('no',rej.has(it.id)));
  const kept=st.items.length-rej.size;
@@ -97,41 +97,44 @@ load();
 </script></body></html>"""
 
 
+def route(rev: Review, method: str, path: str, body: bytes = b"") -> tuple[int, str, bytes]:
+    """One request (path relative to the page, e.g. "api/state"): (status, content type, body)."""
+    ids = {r["item"] for r in rev.items}
+    if method == "GET":
+        if path == "":
+            return 200, "text/html; charset=utf-8", PAGE.encode()
+        if path == "api/state":
+            return 200, "application/json", json.dumps(rev.state()).encode()
+        if path.startswith("crop/") and path[5:] in ids:
+            return 200, "image/jpeg", rev.crop(path[5:])
+    elif method == "POST" and path.startswith("api/toggle/") and path[11:] in ids:
+        rev.toggle(path[11:])
+        s = rev.state()
+        print(f"{rev.survey.name}: {len(s['items']) - len(s['rejected'])} of {len(s['items'])} kept, "
+              f"{s['checked']} items/m^2", flush=True)
+        return 200, "text/plain", b"ok"
+    return 404, "text/plain", b"not found"
+
+
 def make_handler(rev: Review):
     class Handler(BaseHTTPRequestHandler):
         def log_message(self, *a):
             pass
 
-        def _send(self, body: bytes, ctype: str, code: int = 200):
+        def _reply(self, method: str):
+            code, ctype, out = route(rev, method, unquote(self.path.split("?")[0]).lstrip("/"))
             self.send_response(code)
             self.send_header("Content-Type", ctype)
-            self.send_header("Content-Length", str(len(body)))
+            self.send_header("Content-Length", str(len(out)))
             self.send_header("Cache-Control", "no-store")
             self.end_headers()
-            self.wfile.write(body)
+            self.wfile.write(out)
 
         def do_GET(self):
-            path = unquote(self.path)
-            ids = {r["item"] for r in rev.items}
-            if path == "/":
-                self._send(PAGE.encode(), "text/html; charset=utf-8")
-            elif path == "/api/state":
-                self._send(json.dumps(rev.state()).encode(), "application/json")
-            elif path.startswith("/crop/") and path[6:] in ids:
-                self._send(rev.crop(path[6:]), "image/jpeg")
-            else:
-                self._send(b"not found", "text/plain", 404)
+            self._reply("GET")
 
         def do_POST(self):
-            path = unquote(self.path)
-            if path.startswith("/api/toggle/") and path[12:] in {r["item"] for r in rev.items}:
-                rev.toggle(path[12:])
-                s = rev.state()
-                print(f"{len(s['items']) - len(s['rejected'])} of {len(s['items'])} kept: "
-                      f"{s['checked']} items/m^2", flush=True)
-                self._send(b"ok", "text/plain")
-            else:
-                self._send(b"not found", "text/plain", 404)
+            self._reply("POST")
     return Handler
 
 
