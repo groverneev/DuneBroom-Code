@@ -48,6 +48,7 @@ class Recorder:
         self._thread: threading.Thread | None = None
 
     def start(self) -> "Recorder":
+        (self.out_dir / "frames").mkdir(parents=True, exist_ok=True)
         (self.out_dir / "camera.json").write_text(json.dumps(self.camera.settings_dict(), indent=2))
         self._thread = threading.Thread(target=self._run, daemon=True)
         self._thread.start()

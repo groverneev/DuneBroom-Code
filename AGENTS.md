@@ -117,7 +117,8 @@ other pictures if needed
   motion (`diag_i2c_wiggle.py` hunts loose Uno-driver wires).
 - Tests: `python3 tests/test_gyro.py`, `tests/test_survey.py`,
   `tests/test_ground_shift.py`, `tests/test_detect_eval.py`,
-  `tests/test_analysis.py`, `tests/test_camera.py` (no pytest); also run on the laptop.
+  `tests/test_analysis.py`, `tests/test_camera.py`, `tests/test_survey_camera.py`
+  (no pytest); also run on the laptop.
 - Track wiring and calibration live in `config/rover.toml`; recalibrating
   never needs a reflash (firmware works in encoder ticks).
 

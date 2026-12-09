@@ -24,6 +24,9 @@ commits and `AGENTS.md`.
   frames are now what's missing.
 - Added phone pages to reject wrong items after a survey and to label
   frames; the camera now re-meters brightness when the light changes.
+- Found and fixed a bug that would have lost the first real survey: with
+  the camera on, a survey saved no frames at all (missing folder), and only
+  said so at the very end. Now it stops at once if recording fails.
 
 ## 2026-12-08 — ~1 h
 - The BNO055 order arrived as an Adafruit LSM9DS1 twice; kept it. It has

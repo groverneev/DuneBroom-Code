@@ -220,11 +220,12 @@ class SurveyRunner:
         self.odo = Odometer(rover, imu, rover.config.ticks_per_mm)
         self.phase = "start"
         self.lane = -1
+        self.recorder = None
 
     def run(self) -> dict:
         p, s = self.plan, self.plan.settings
         (self.folder / "plan.json").write_text(json.dumps(asdict(p), indent=2))
-        recorder = None
+        recorder = self.recorder = None
         if self.camera is not None:
             from rover.capture import Recorder
             recorder = Recorder(self.camera, self.folder, s.save_fps,
@@ -232,6 +233,7 @@ class SurveyRunner:
                                               "exposure", "gain"],
                                 extra=lambda: [*self.odo.update(), self.phase, self.lane,
                                                *self._exposure()]).start()
+            self.recorder = recorder
         status, started = "complete", time.time()
         try:
             for lane in p.lanes:
@@ -248,7 +250,14 @@ class SurveyRunner:
             try:
                 self.rover.stop()
             finally:
-                frames = recorder.stop() if recorder else 0
+                frames, rec_error = 0, None
+                if recorder:
+                    try:
+                        frames = recorder.stop()
+                    except Exception as e:      # still write the summary
+                        frames, rec_error = recorder.count, f"{type(e).__name__}: {e}"
+                if rec_error and status == "complete":
+                    status = f"error: recording: {rec_error}"
                 summary = {
                     "status": status,
                     "seconds": round(time.time() - started, 1),
@@ -274,6 +283,9 @@ class SurveyRunner:
             self.log.add("relevel", exposure=st.exposure, gain=st.gain, brightness=st.brightness)
 
     def _check(self) -> None:
+        rec = self.recorder
+        if rec is not None and rec.error is not None:
+            raise SurveyAborted(f"recording stopped: {type(rec.error).__name__}: {rec.error}")
         if self.guard is not None and self.guard.low.is_set():
             raise SurveyAborted("; ".join(self.guard.reasons) or "battery low")
 
