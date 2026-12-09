@@ -365,24 +365,66 @@ def lane_ground(picked: list[Frame], geo: Geometry, owner: str) -> dict[int, np.
     return owned
 
 
-def count_items(sightings: list[Sighting], match_mm: float, owned: dict[int, np.ndarray]) -> list[Item]:
-    """Group each lane's sightings into items; keep the items on ground the lane owns."""
+def _extent(g: list[Sighting]) -> tuple[float, float, float, float]:
+    b = np.array([s.bounds for s in g])
+    return b[:, 0].min(), b[:, 1].min(), b[:, 2].max(), b[:, 3].max()
+
+
+def _extent_overlap(a, b) -> float:
+    """Intersection over the smaller of two (x0, y0, x1, y1) boxes."""
+    ix = max(0.0, min(a[2], b[2]) - max(a[0], b[0]))
+    iy = max(0.0, min(a[3], b[3]) - max(a[1], b[1]))
+    small = min((a[2] - a[0]) * (a[3] - a[1]), (b[2] - b[0]) * (b[3] - b[1]))
+    return ix * iy / small if small > 0 else 0.0
+
+
+def count_items(sightings: list[Sighting], match_mm: float, owned: dict[int, np.ndarray],
+                min_overlap: float = 0.3) -> list[Item]:
+    """Group each lane's sightings into items; keep the items on ground the lane owns.
+
+    An item wider than the lanes' overlap that lies across two lanes is cut
+    by the frame's side edge in both, and each lane's part can sit in its own
+    band: groups from different lanes are joined when one of them was never
+    seen whole and their extents on the ground overlap. That needs poses that
+    agree between lanes; with drifting odometry the parts don't overlap and
+    nothing is joined."""
     by_lane: dict[int, list[Sighting]] = {}
     for s in sightings:
         by_lane.setdefault(s.frame.lane, []).append(s)
-    items: list[Item] = []
-    for lane, ss in sorted(by_lane.items()):
-        m = owned.get(lane)
-        for g in group(ss, match_mm):
-            # The best view: a whole one, then the biggest, then the highest score.
-            best = max(g, key=lambda s: (s.whole, s.size_mm, s.score))
-            i, j = int(best.centre[1] // CELL_MM), int(best.centre[0] // CELL_MM)
-            if m is None or not (0 <= i < m.shape[0] and 0 <= j < m.shape[1] and m[i, j]):
+    groups = [(lane, g) for lane, ss in sorted(by_lane.items()) for g in group(ss, match_mm)]
+    parent = list(range(len(groups)))
+
+    def root(i):
+        while parent[i] != i:
+            i = parent[i]
+        return i
+
+    ext = [_extent(g) for _, g in groups]
+    seen_whole = [any(s.whole for s in g) for _, g in groups]
+    for a in range(len(groups)):
+        for b in range(a + 1, len(groups)):
+            if groups[a][0] == groups[b][0] or (seen_whole[a] and seen_whole[b]):
                 continue
-            item = Item(len(items) + 1, lane, best, g)
-            for s in g:
-                s.item = item.id
-            items.append(item)
+            if _extent_overlap(ext[a], ext[b]) >= min_overlap:
+                parent[root(b)] = root(a)
+    clusters: dict[int, list[int]] = {}
+    for i in range(len(groups)):
+        clusters.setdefault(root(i), []).append(i)
+
+    items: list[Item] = []
+    for members in sorted(clusters.values()):
+        g = [s for i in members for s in groups[i][1]]
+        lanes = {groups[i][0] for i in members}
+        # The best view: a whole one, then the biggest, then the highest score.
+        best = max(g, key=lambda s: (s.whole, s.size_mm, s.score))
+        r, c = int(best.centre[1] // CELL_MM), int(best.centre[0] // CELL_MM)
+        if not any(lane in owned and 0 <= r < owned[lane].shape[0] and 0 <= c < owned[lane].shape[1]
+                   and owned[lane][r, c] for lane in lanes):
+            continue
+        item = Item(len(items) + 1, best.frame.lane, best, g)
+        for s in g:
+            s.item = item.id
+        items.append(item)
     return items
 
 
