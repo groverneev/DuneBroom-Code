@@ -48,8 +48,13 @@ other pictures if needed
   there for long days. Buzzer beeps when input is unplugged (normal).
   `pipower5 -a` full status; safe shutdown at 10 %; dashboard on :34001.
   Official Active Cooler fitted: no throttling under full load.
-- BNO055 IMU (arriving): Pi UART `/dev/ttyAMA0` on GPIO14/15
-  (`dtparam=uart0=on`), PS1 high for UART mode.
+- IMU: Adafruit LSM9DS1 (the BNO055 order came as this twice; kept it).
+  I2C bus 1 with the PiPower HAT: accel/gyro 0x6B, mag 0x1E (WHO_AM_I
+  0x68 / 0x3D). VIN -> pin 1 (3.3 V), SDA -> 3, SCL -> 5, GND -> 6.
+  Raw sensor, no on-chip fusion: the Pi integrates gyro Z (clockwise seen
+  from above = negative Z, so yaw = -gz) and re-zeroes bias while stopped;
+  magnetometer unused. Mount flat, chip up, on rigid chassis away from
+  heat. Header **not soldered yet**: press-fit contact drops out.
 - Camera: Logitech C920 PRO (USB, `/dev/v4l/by-id/usb-046d_HD_Pro_Webcam_C920_*-index0`),
   pointing down, hot glued. MJPG up to 1920x1080@30; manual exposure (100 us
   units), gain, focus (fixed 45), white balance. `rover/camera.py` locks
@@ -130,10 +135,12 @@ other pictures if needed
 9. Evaluation tools: ground-truth format, replay, precision/recall, MAPE, CV.
 10. Some form of Field UI
 
-## Status (2026-11-28)
+## Status (2026-12-08)
 
-- **Next:** BNO055 arrives ~11-29: wire it (UART), `tools/imu.py watch`,
-  then `turn`. Then the first sand session, in order: `preflight.py`,
+- **Next:** solder the LSM9DS1 header (VIN, 3V3, GND, SCL, SDA), then
+  rewrite `rover/imu.py` for it (I2C, gyro-Z integration, bias re-zero
+  when still, treat read errors as a stop), `tools/imu.py watch` for drift
+  and a hand-turn sign check, then `turn`. Then the first sand session, in order: `preflight.py`,
   hand-push `ground_shift.py live` ~1 m along a tape, small survey in tmux
   (`survey.py run --width 1 --length 2 --no-gyro --label sand1`, user
   confirms in person), `capture.py --snapshot` over real trash and shells
@@ -141,8 +148,8 @@ other pictures if needed
 - **Motion (1):** drive by distance works: ticks_per_mm 5.36 on hardwood,
   straight and repeatable (recheck on sand). Turns 7.54 ticks/deg but skid
   turns scatter ~±10%, too much for lane ends; open-loop, the left track
-  runs ~4% ahead. Fix is the gyro: `rover/imu.py` (UART, IMUPLUS, unwrapped
-  clockwise yaw) and `rover/heading.py` (encoder turn, then gyro
+  runs ~4% ahead. Fix is the gyro: `rover/imu.py` (still the BNO055 UART
+  driver; needs an LSM9DS1 version; unwrapped clockwise yaw) and `rover/heading.py` (encoder turn, then gyro
   corrections; turns to absolute headings) are written, simulated only
   (98% of turns within 1.5 deg).
 - **Capture (2):** 5 fps 1080p frames + odometry. Lock meters to brightness

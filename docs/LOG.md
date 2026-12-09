@@ -4,6 +4,14 @@ One short entry per day, newest at the top: approximate hours, then a few
 high-level bullets on what was done, found and decided. Details live in
 commits and `AGENTS.md`.
 
+## 2026-12-08 — ~1 h
+- The BNO055 order arrived as an Adafruit LSM9DS1 twice; kept it. It has
+  the same gyro + accelerometer we planned to use; the Pi does the heading
+  maths instead of the chip.
+- Wired it to the Pi over I2C without solder: it answers at the right
+  addresses and reads flat, chip up, but the press-fit pins only make
+  contact on and off, too flaky even on the desk. Soldering is next.
+
 ## 2026-11-30 — ~1 h
 - SAM 3 access request still pending at Meta; ran an unofficial copy of
   it on the laptop instead. It finds the wrapper and paper on backyard
