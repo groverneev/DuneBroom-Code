@@ -199,11 +199,19 @@ other pictures if needed
   one-class YOLO set + test_gt.json; train on the PC (RTX 5070 Ti, uv
   Python 3.11 with CUDA torch + ultralytics), weights to
   `data/models/trash.pt` on the Pi, run with `detect_trial.py --model yolo`.
-  YOLO11n on the Pi CPU: inference 0.5 s/frame at 640. BePLi items are
-  ~10x smaller in pixels than ours, so `--zoom N` writes crops zoomed to
-  our scale (items 24-240 px at 640). Overnight run on the PC: YOLO11n on
-  plain BePLi (1024) vs zoomed (640), then YOLO11s on the winner, scored on
-  both test splits. Next: those results + zero-shot baseline, then real beach frames. Slow on the Pi: run only on new-ground frames, or on the laptop.
+  BePLi items are ~10x smaller in pixels than ours, so `--zoom N` writes
+  crops zoomed to our scale (items 24-240 px at 640). `tools/train_night.py`
+  is the PC recipe (2026-12-08 run). On zoomed test crops (our scale), best
+  F1 / count error: YOLO11n on zoomed BePLi 0.59 / 32%, YOLO11s on zoomed
+  0.60 / 34%, YOLO11n on plain BePLi 0.56 / 38% (shrinking our frames for
+  it only gets worse), zero-shot YOLOE 0.07 (finds <4% of BePLi items).
+  `data/models/trash.pt` = YOLO11n zoomed: 0.24 s/frame on the Pi at 640
+  (YOLO11s 0.64 s), conf ~0.2. On backyard frames it boxes the wrapper and
+  paper scraps, skips leaves, but misses thin black zip ties; YOLO11s and
+  the plain model also put frame-sized junk boxes on a wood floor. `--merge`
+  hurts on BePLi (items touch). Next: real beach frames (label ~50 with
+  trash, shells, seaweed), then fine-tune on them; consider dropping boxes
+  bigger than half the frame.
 - **Phone-only control works** from a cold boot on home Wi-Fi; untested with
   only the hotspot around (home has priority, so test away from home).
 - **Watch:** I2C between Uno and driver (a loose SDA wire once lost a stop;

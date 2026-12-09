@@ -4,6 +4,15 @@ One short entry per day, newest at the top: approximate hours, then a few
 high-level bullets on what was done, found and decided. Details live in
 commits and `AGENTS.md`.
 
+## 2026-12-09 — overnight (unattended)
+- Trained our own trash detectors overnight on the PC GPU from a public
+  beach-plastic photo set, after enlarging its photos to match our camera's
+  scale; that version clearly beat the unenlarged one.
+- Picked the small model: about as accurate as the bigger one, three times
+  faster, 0.24 s per frame on the Pi. It finds compact plastic and ignores
+  leaves but misses thin black zip ties. Zero-shot models are far behind.
+- Next: real beach frames to measure it and fine-tune on.
+
 ## 2026-12-08 — ~1 h
 - The BNO055 order arrived as an Adafruit LSM9DS1 twice; kept it. It has
   the same gyro + accelerometer we planned to use; the Pi does the heading
