@@ -13,7 +13,7 @@ commits and `AGENTS.md`.
   leaves but misses thin black zip ties. Zero-shot models are far behind.
 - Next: real beach frames to measure it and fine-tune on.
 
-## 2026-12-08 — ~1 h
+## 2026-12-08 — ~2 h
 - The BNO055 order arrived as an Adafruit LSM9DS1 twice; kept it. It has
   the same gyro + accelerometer we planned to use; the Pi does the heading
   maths instead of the chip.
