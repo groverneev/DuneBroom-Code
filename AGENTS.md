@@ -102,11 +102,17 @@ other pictures if needed
   S` saves lens views); `tools/camera_cal.py` calibrates with
   `docs/checkerboard_25mm.pdf`. `tools/ground_shift.py live|pair|replay`,
   `tools/imu.py`, `tools/power.py`, `tools/detect_trial.py`.
+  After a survey: `tools/analyze.py data/surveys/<run>` counts items once and
+  writes `analysis/` (density, items.csv, map.png, items.jpg);
+  `tools/survey_eval.py` scores it against `truth.json`;
+  `tools/synth_survey.py` films a painted beach with the simulated rover
+  (truth + oracle boxes included) to test all of that without hardware.
   `tools/flash.sh` uploads `firmware/dunebroom_motor` (serial protocol at
   the top of the sketch); `tools/rover_cli.py` and `tools/diag_*.py` test
   motion (`diag_i2c_wiggle.py` hunts loose Uno-driver wires).
 - Tests: `python3 tests/test_gyro.py`, `tests/test_survey.py`,
-  `tests/test_ground_shift.py`, `tests/test_detect_eval.py` (no pytest); also run on the laptop.
+  `tests/test_ground_shift.py`, `tests/test_detect_eval.py`,
+  `tests/test_analysis.py` (no pytest); also run on the laptop.
 - Track wiring and calibration live in `config/rover.toml`; recalibrating
   never needs a reflash (firmware works in encoder ticks).
 
@@ -200,6 +206,15 @@ other pictures if needed
   `data/models/trash.pt` on the Pi, run with `detect_trial.py --model yolo`.
   YOLO11n on the Pi CPU: inference 0.5 s/frame at 640. Next: first BePLi
   model + zero-shot baseline on its test split, then real beach frames. Slow on the Pi: run only on new-ground frames, or on the laptop.
+- **Analysis (7-9), synthetic only:** `rover/analysis.py` picks lane
+  frames spaced to see all ground once (sharpest per spot, ~3 of 8),
+  detects, maps boxes to plot mm (lens model + odometry; `[analysis]
+  image_forward = "top"` is from the contact sheets, unconfirmed), joins
+  sightings within a lane, and gives each lane the band nearest its line;
+  density = items / ground actually seen. On synthetic plots with true
+  boxes: count within 1-2% with the gyro; with `--no-gyro` turn scatter
+  skews lanes ~20 deg and the count is ~17% off (double counts + misses), so
+  surveys need the gyro (or ground-shift headings).
 - **Phone-only control works** from a cold boot on home Wi-Fi; untested with
   only the hotspot around (home has priority, so test away from home).
 - **Watch:** I2C between Uno and driver (a loose SDA wire once lost a stop;
