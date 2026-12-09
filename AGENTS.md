@@ -120,8 +120,8 @@ other pictures if needed
   motion (`diag_i2c_wiggle.py` hunts loose Uno-driver wires).
 - Tests: `python3 tests/test_gyro.py`, `tests/test_survey.py`,
   `tests/test_ground_shift.py`, `tests/test_detect_eval.py`,
-  `tests/test_analysis.py`, `tests/test_camera.py`, `tests/test_survey_camera.py`
-  (no pytest); also run on the laptop.
+  `tests/test_analysis.py`, `tests/test_camera.py`, `tests/test_survey_camera.py`,
+  `tests/test_coco_to_yolo.py` (no pytest); also run on the laptop.
 - Track wiring and calibration live in `config/rover.toml`; recalibrating
   never needs a reflash (firmware works in encoder ticks).
 
@@ -207,8 +207,7 @@ other pictures if needed
   thin plastic. Own model: YOLO11s trained on the PC on TACO (close-up
   litter, CC BY 4.0) + BePLi (beach photos; its driftwood and stones teach
   background): `data/models/tacobepli-s640-flip.pt`, F1 0.56 on TACO test
-  (YOLOE 0.42). Not on the Pi yet (copy as `data/models/trash.pt`; est.
-  ~0.9 s/frame at 640). On synthetic surveys it finds ~90 % of the litter;
+  (YOLOE 0.42). Not on the Pi yet (est. ~0.9 s/frame at 640). On synthetic surveys it finds ~90 % of the litter;
   most errors are natural things (shells, pebbles) taken for trash. Real
   labelled beach frames are the bottleneck: they set `[analysis] thresh`
   and are the only real test. `tools/detect_trial.py` runs any model on
@@ -225,6 +224,13 @@ other pictures if needed
   track slip (10 % slip: density -6 % vs -11 %). Both print which image
   edge the ground says is forward (`[analysis] image_forward = "top"` is
   unconfirmed) and image/encoder distance (slip).
+- **Detector on the Pi now:** `data/models/trash.pt` there is a YOLO11n
+  trained overnight on BePLi crops zoomed to our scale
+  (`coco_to_yolo.py --zoom N`, recipe `tools/train_night.py`): F1 0.59 /
+  count error 32 % on zoomed BePLi test crops, 0.24 s/frame at 640, conf
+  ~0.2. Boxes wrappers and paper on backyard frames, skips leaves, misses
+  thin black zip ties. Not yet compared with `tacobepli-s640-flip.pt` on
+  the same tests; do that before swapping either onto the Pi.
 - **Phone-only control works** from a cold boot on home Wi-Fi; untested with
   only the hotspot around (home has priority, so test away from home).
 - **Watch:** I2C between Uno and driver (a loose SDA wire once lost a stop;
