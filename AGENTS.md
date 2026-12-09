@@ -107,9 +107,11 @@ other pictures if needed
   `tools/survey_eval.py` scores it against `truth.json`;
   `tools/synth_survey.py` films a painted beach with the simulated rover
   (truth + oracle boxes included) to test all of that without hardware.
-  `tools/label.py DIR` serves a phone page on :8001 to check/fix the
-  detector's boxes frame by frame into DIR/labels.json (COCO, for
-  detect_eval and training via `coco_to_yolo.py`).
+  `tools/review_items.py <run>` (phone page, :8002): tap counted items
+  that aren't trash -> checked density + precision in minutes.
+  `tools/label.py DIR` (:8001) checks/fixes the detector's boxes frame by
+  frame into DIR/labels.json (COCO, for detect_eval and training via
+  `coco_to_yolo.py`).
   `tools/flash.sh` uploads `firmware/dunebroom_motor` (serial protocol at
   the top of the sketch); `tools/rover_cli.py` and `tools/diag_*.py` test
   motion (`diag_i2c_wiggle.py` hunts loose Uno-driver wires).

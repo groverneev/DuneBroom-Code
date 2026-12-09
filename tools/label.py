@@ -8,7 +8,8 @@
 Frames: for a survey with an analysis, the frames the analysis picked (the
 ones that matter for its count); otherwise every JPEG in DIR/frames or DIR.
 Each frame opens with boxes already drawn: the saved labels if any, else the
-detector's (the analysis' detections.json, or --pre) above --thresh. Fix
+detector's (the analysis' detections.json, or --pre) above --thresh, less
+any rejected in tools/review_items.py. Fix
 them: tap a box to select it, Delete removes it; in Draw mode drag to add a
 box (Pan mode lets the page scroll and pinch-zoom). Next saves the frame as
 checked, including "nothing here" (a frame saved with no boxes is a verified
@@ -22,6 +23,7 @@ Saved as COCO in DIR/labels.json after every frame:
 from __future__ import annotations
 
 import argparse
+import csv
 import json
 import sys
 import threading
@@ -39,12 +41,15 @@ class Store:
         self.folder = folder
         self.path = folder / "labels.json"
         self.lock = threading.Lock()
-        if pre is None and (folder / "analysis" / "detections.json").exists():
-            pre = folder / "analysis" / "detections.json"
+        analysis = folder / "analysis"
+        if pre is None and (analysis / "detections.json").exists():
+            pre = analysis / "detections.json"
+        rejected = rejected_boxes(analysis) if pre is not None and pre.parent == analysis else set()
         self.pre = {}
         if pre is not None:
             raw = json.loads(pre.read_text())
-            self.pre = {stem: [d["box"] for d in r["detections"] if d.get("trash", True) and d["score"] >= thresh]
+            self.pre = {stem: [d["box"] for d in r["detections"] if d.get("trash", True) and d["score"] >= thresh
+                               and (stem, tuple(round(v) for v in d["box"])) not in rejected]
                         for stem, r in raw.items()}
         imgs = sorted((folder / "frames").glob("*.jpg")) or sorted(folder.glob("*.jpg"))
         if self.pre and not all_frames:
@@ -94,6 +99,17 @@ class Store:
             tmp = self.path.with_suffix(".tmp")
             tmp.write_text(json.dumps(self.coco))
             tmp.replace(self.path)
+
+
+def rejected_boxes(analysis: Path) -> set[tuple]:
+    """(frame stem, rounded box) of every sighting of an item marked "not
+    trash" in tools/review_items.py, so those boxes don't come back here."""
+    if not (analysis / "review.json").exists() or not (analysis / "sightings.csv").exists():
+        return set()
+    rejected = set(json.loads((analysis / "review.json").read_text())["rejected"])
+    with open(analysis / "sightings.csv", newline="") as f:
+        return {(Path(r["frame"]).stem, tuple(int(v) for v in r["box"].split()))
+                for r in csv.DictReader(f) if r["item"] in rejected}
 
 
 def _size(p: Path) -> tuple[int, int]:
