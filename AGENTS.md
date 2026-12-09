@@ -149,16 +149,21 @@ other pictures if needed
 9. Evaluation tools: ground-truth format, replay, precision/recall, MAPE, CV.
 10. Some form of Field UI
 
-## Status (2026-12-08)
+## Status (2026-12-09)
 
 - **Next:** solder the LSM9DS1 header (VIN, 3V3, GND, SCL, SDA), then
   `tools/imu.py watch` still (drift, noise: tune `CALIBRATE_MAX_SD` and
   the `STILL_*` thresholds in `rover/imu.py`) and with hand turns (sign;
-  a 360 deg turn checks scale), then `turn`. Then the first sand session, in order: `preflight.py`,
+  a 360 deg turn checks scale), then `turn`. Before the beach: pull on the
+  Pi, copy `data/models/tacobepli-s640-flip.pt` from the PC to the Pi as
+  `data/models/trash.pt`. First sand session, in order: `preflight.py`,
   hand-push `ground_shift.py live` ~1 m along a tape, small survey in tmux
   (`survey.py run --width 1 --length 2 --no-gyro --label sand1`, user
-  confirms in person), `capture.py --snapshot` over real trash and shells
-  for the detector set; then replay ground shift on the survey.
+  confirms in person), `capture.py --snapshot` over real trash and shells.
+  Then on the Pi: `~/dbml/bin/python tools/analyze.py data/surveys/<run>
+  --pose hybrid` (prints the forward image edge and slip: fix
+  `image_forward`, then rerun with `--pose visual`), `review_items.py` (real
+  precision), `label.py` (first real test set).
 - **Motion (1):** drive by distance works: ticks_per_mm 5.36 on hardwood,
   straight and repeatable (recheck on sand). Turns 7.54 ticks/deg but skid
   turns scatter ~±10%, too much for lane ends; open-loop, the left track

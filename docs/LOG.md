@@ -4,6 +4,27 @@ One short entry per day, newest at the top: approximate hours, then a few
 high-level bullets on what was done, found and decided. Details live in
 commits and `AGENTS.md`.
 
+## 2026-12-09 — ~3 h (Claude, autonomous on the home PC; no rover)
+- Wrote the after-survey analysis: picks the sharpest frames that see all
+  the ground, places every detection on the plot, counts each item once
+  (also across lanes) and divides by the ground actually seen. Plus a
+  simulated beach that the simulated rover films, so all of it can be
+  tested with known answers.
+- With a perfect detector the count is within 1-2 % when the gyro steers.
+  Without the gyro, lanes skew ~20 deg and counts go 15-30 % off; taking
+  the heading from how the picture rotates between frames fixes most of
+  that, and taking the distance from the pictures too cancels track slip
+  on sand. The analysis now also says which picture edge is forward and
+  how much the tracks slipped.
+- Detector: BePLi turned out to be wide beach landscapes with tiny items,
+  useless for our close-up camera. TACO (close-up litter photos) works: a
+  small YOLO trained on TACO + BePLi beats the big zero-shot models and is
+  ~15x faster. On the simulated beach it finds ~90 % of the litter; most
+  mistakes are shells and pebbles taken for trash. Real labelled beach
+  frames are now what's missing.
+- Added phone pages to reject wrong items after a survey and to label
+  frames; the camera now re-meters brightness when the light changes.
+
 ## 2026-12-08 — ~1 h
 - The BNO055 order arrived as an Adafruit LSM9DS1 twice; kept it. It has
   the same gyro + accelerometer we planned to use; the Pi does the heading
