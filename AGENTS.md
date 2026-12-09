@@ -159,8 +159,8 @@ other pictures if needed
   `tools/imu.py watch` still (drift, noise: tune `CALIBRATE_MAX_SD` and
   the `STILL_*` thresholds in `rover/imu.py`) and with hand turns (sign;
   a 360 deg turn checks scale), then `turn`. Before the beach: pull on the
-  Pi, copy `data/models/tacobepli-s640-flip.pt` from the PC to the Pi as
-  `data/models/trash.pt`. First sand session, in order: `preflight.py`,
+  Pi, copy `data/models/tacobepli-s640-flip.pt` from the PC to the Pi
+  (keep `trash.pt`; compare both with `analyze.py --weights`). First sand session, in order: `preflight.py`,
   hand-push `ground_shift.py live` ~1 m along a tape, small survey in tmux
   (`survey.py run --width 1 --length 2 --no-gyro --label sand1`, user
   confirms in person), `capture.py --snapshot` over real trash and shells.
@@ -229,8 +229,11 @@ other pictures if needed
   (`coco_to_yolo.py --zoom N`, recipe `tools/train_night.py`): F1 0.59 /
   count error 32 % on zoomed BePLi test crops, 0.24 s/frame at 640, conf
   ~0.2. Boxes wrappers and paper on backyard frames, skips leaves, misses
-  thin black zip ties. Not yet compared with `tacobepli-s640-flip.pt` on
-  the same tests; do that before swapping either onto the Pi.
+  thin black zip ties. Compared on every test (`docs/detector.md`): no
+  model wins everywhere; on the synthetic beach it counts like
+  `tacobepli-s640-flip` (+20 % vs +19 % at 0.5) at a quarter of the time,
+  so it stays. Use thresh 0.5, not 0.2 (+47 % there). Adding PlastOPol
+  helps on PlastOPol but adds false finds on shells and pebbles.
 - **Phone-only control works** from a cold boot on home Wi-Fi; untested with
   only the hotspot around (home has priority, so test away from home).
 - **Watch:** I2C between Uno and driver (a loose SDA wire once lost a stop;

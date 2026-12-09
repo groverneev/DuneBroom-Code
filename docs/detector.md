@@ -71,6 +71,30 @@ often, so the choice stays `tacobepli-s640-flip`. The synthetic naturals are
 crude; if the real sand frames disagree, `all3-s640-flip.pt` is the
 candidate to try next.
 
+Then all five candidates on every test (2026-12-09 afternoon), including the
+overnight BePLi-zoom models (`tools/train_night.py`: BePLi crops enlarged 4x
+to our scale) and a YOLO11n on TACO + PlastOPol + zoomed BePLi
+(`mix-n640-flip`). F1 is best over thresholds; synthetic at 0.5 over the
+four surveys (187 items). * = trained on that set's train split.
+
+| model | TACO | PlastOPol | zoomed BePLi | synthetic recall, count error, false on natural | Pi s/frame |
+|---|---|---|---|---|---|
+| s TACO + BePLi (`tacobepli-s640-flip`) | 0.56* | 0.63 | 0.54 | 0.91, +19 %, 44 | ~0.9 (est.) |
+| s TACO + PlastOPol + BePLi (`all3`) | 0.57* | 0.77* | 0.54 | 0.91, +30 %, 66 | ~0.9 (est.) |
+| n zoomed BePLi (`zoom-n640`, on the Pi) | 0.39 | 0.56 | 0.61* | 0.86, +20 %, 52 | 0.24 |
+| s zoomed BePLi (`zoom-s640`) | 0.41 | 0.56 | 0.61* | 0.91, +29 %, 58 | ~0.9 (est.) |
+| n TACO + PlastOPol + zoomed BePLi (`mix-n640-flip`) | 0.52* | 0.76* | 0.60* | 0.94, +35 %, 70 | ~0.25 (est.) |
+
+No model wins everywhere: each is best on what it trained on. The
+synthetic litter is cut from TACO photos, which favours TACO-trained
+models; the painted shells and pebbles don't, and there adding PlastOPol
+always adds false finds (44 -> 66, 52 -> 70). `zoom-n640` on the Pi counts
+about as well as `tacobepli-s640-flip` at a quarter of the time, so it
+stays; at the Pi's conf ~0.2 it overcounts the synthetic beach (+47 % at
+0.3), so `[analysis] thresh` 0.5 matters. Put `tacobepli-s640-flip.pt`
+on the Pi too (`analyze.py --weights`) and let the first labelled sand
+frames choose.
+
 Findings:
 
 - Trained on TACO, a small YOLO beats the zero-shot models on close-up

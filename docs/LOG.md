@@ -4,7 +4,14 @@ One short entry per day, newest at the top: approximate hours, then a few
 high-level bullets on what was done, found and decided. Details live in
 commits and `AGENTS.md`.
 
-## 2026-12-09 — ~4 h (Claude, autonomous on the home PC; no rover)
+## 2026-12-09 — ~5 h (Claude on the home PC, plus overnight training; no rover)
+- Overnight (unattended): trained our own trash detectors overnight on the PC GPU from a public
+  beach-plastic photo set, after enlarging its photos to match our camera's
+  scale; that version clearly beat the unenlarged one.
+- Picked the small model: about as accurate as the bigger one, three times
+  faster, 0.24 s per frame on the Pi. It finds compact plastic and ignores
+  leaves but misses thin black zip ties. Zero-shot models are far behind.
+- Next: real beach frames to measure it and fine-tune on.
 - Wrote the after-survey analysis: picks the sharpest frames that see all
   the ground, places every detection on the plot, counts each item once
   (also across lanes) and divides by the ground actually seen. Plus a
@@ -31,15 +38,9 @@ commits and `AGENTS.md`.
   analysis and opens review and labelling. Tried adding a third photo set
   (PlastOPol): better on its own photos, but more shells mistaken for
   trash on the simulated beach, so the TACO + BePLi model stays.
-
-## 2026-12-09 — overnight (unattended)
-- Trained our own trash detectors overnight on the PC GPU from a public
-  beach-plastic photo set, after enlarging its photos to match our camera's
-  scale; that version clearly beat the unenlarged one.
-- Picked the small model: about as accurate as the bigger one, three times
-  faster, 0.24 s per frame on the Pi. It finds compact plastic and ignores
-  leaves but misses thin black zip ties. Zero-shot models are far behind.
-- Next: real beach frames to measure it and fine-tune on.
+- Compared all five detectors on every test: none wins everywhere. The
+  small overnight model stays on the Pi (counts like the best one at a
+  quarter of the time); real labelled sand frames will decide.
 
 ## 2026-12-08 — ~2 h
 - The BNO055 order arrived as an Adafruit LSM9DS1 twice; kept it. It has
