@@ -16,6 +16,11 @@ commits and `AGENTS.md`.
   if readings drop out. Tested in simulation; real test after soldering.
 - Odd noises from the phone during AnyDesk: it was streaming the webcam's
   microphone. Turned that microphone off on the Pi.
+- Trash detector: decided to train our own small model rather than rely on
+  the big zero-shot ones (15 s a frame on the Pi). First training set is
+  BePLi, a public set of ~3700 labelled beach-plastic photos; training runs
+  on the home PC's graphics card. Added a scorer that compares a model's
+  boxes with hand labels, judged mostly by how well it counts items.
 
 ## 2026-11-30 — ~1 h
 - SAM 3 access request still pending at Meta; ran an unofficial copy of
