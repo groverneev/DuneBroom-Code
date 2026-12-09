@@ -8,74 +8,170 @@ from __future__ import annotations
 
 import random
 import sys
+import time
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 import rover.heading as heading_mod  # noqa: E402
+import rover.imu as imu_mod  # noqa: E402
 from rover.heading import HeadingControl, HeadingError  # noqa: E402
-from rover.imu import BNO055, ImuError, unwrap  # noqa: E402
+from rover.imu import LSM9DS1, ImuError  # noqa: E402
 
 heading_mod.SETTLE_S = 0
 
 
-class FakeBNO055Serial:
-    """Speaks the BNO055 UART protocol from a register array."""
+class FakeI2C:
+    """LSM9DS1 accel/gyro registers behind an smbus2-like interface."""
 
-    def __init__(self, busy_writes: int = 0):
-        self.regs = bytearray(128)
-        self.regs[0x00] = 0xA0
-        self.regs[0x35] = 0b00110000   # gyro calibrated
-        self.out = bytearray()
-        self.busy_writes = busy_writes
+    def __init__(self, who=0x68, accel_z=1.0, gyro_z=0.0, noise=0.0, seed=0):
+        self.regs = bytearray(256)
+        self.regs[0x0F] = who
+        self.accel_z, self.gyro_z, self.noise = accel_z, gyro_z, noise
+        self.rng = random.Random(seed)
+        self.fail = False
 
-    def set_heading(self, deg: float) -> None:
-        v = round(deg * 16) & 0xFFFF
-        self.regs[0x1A], self.regs[0x1B] = v & 0xFF, v >> 8
+    def _check(self, addr):
+        assert addr == 0x6B
+        if self.fail:
+            raise OSError(121, "Remote I/O error")
 
-    def reset_input_buffer(self):
-        self.out.clear()
+    def read_byte_data(self, addr, reg):
+        self._check(addr)
+        return self.regs[reg]
 
-    def write(self, b: bytes):
-        assert b[0] == 0xAA
-        op, reg, n = b[1], b[2], b[3]
-        if op == 0x00:
-            if self.busy_writes:
-                self.busy_writes -= 1
-                self.out += bytes([0xEE, 0x07])
-                return
-            self.regs[reg:reg + n] = b[4:4 + n]
-            self.out += bytes([0xEE, 0x01])
-        else:
-            self.out += bytes([0xBB, n]) + self.regs[reg:reg + n]
+    def write_byte_data(self, addr, reg, value):
+        self._check(addr)
+        if reg == 0x22 and value & 1:      # software reset
+            self.regs[0x10] = self.regs[0x20] = 0
+            value &= ~1
+        self.regs[reg] = value
 
-    def read(self, n: int) -> bytes:
-        d, self.out = bytes(self.out[:n]), self.out[n:]
-        return d
+    def read_i2c_block_data(self, addr, reg, n):
+        self._check(addr)
+        def le(v):
+            v = max(-32768, min(32767, round(v))) & 0xFFFF
+            return [v & 0xFF, v >> 8]
+        if reg == 0x1C:
+            return le((self.gyro_z + self.rng.gauss(0, self.noise)) / imu_mod.GYRO_DPS_PER_LSB)
+        if reg == 0x28:
+            return le(0) + le(0) + le(self.accel_z / imu_mod.ACCEL_G_PER_LSB)
+        return list(self.regs[reg:reg + n])
 
     def close(self):
         pass
 
 
-def test_protocol():
-    fake = FakeBNO055Serial(busy_writes=2)
-    imu = BNO055(serial_factory=lambda: fake).open()
-    assert fake.regs[0x3D] == 0x08, "IMUPLUS mode set"
-    fake.set_heading(123.4375)
-    assert imu.heading() == 123.4375
-    assert imu.calibration()["gyro"] == 3
-    fake.regs[0x00] = 0x55
+def test_open():
+    bus = FakeI2C()
+    imu = LSM9DS1(bus_factory=lambda: bus).open()
+    assert bus.regs[0x10] == imu_mod.CTRL1_G and bus.regs[0x22] == imu_mod.CTRL8
+    assert imu.sign == -1, "chip up: clockwise reads negative Z"
+    assert LSM9DS1(bus_factory=lambda: FakeI2C(accel_z=-1.0)).open().sign == 1
+    for bad in (FakeI2C(who=0x55), FakeI2C(accel_z=0.3)):
+        try:
+            LSM9DS1(bus_factory=lambda: bad).open()
+            raise AssertionError("bad chip / tilted board accepted")
+        except ImuError:
+            pass
+    gone = FakeI2C()
+    gone.fail = True
     try:
-        BNO055(serial_factory=lambda: fake).open()
-        raise AssertionError("bad chip id accepted")
+        LSM9DS1(bus_factory=lambda: gone).open()
+        raise AssertionError("missing chip accepted")
+    except ImuError as e:
+        assert "wiring" in str(e)
+
+
+def _sim(imu, t, seconds, cw_dps, bias, rng, hz=238.0):
+    """Feed `seconds` of readings turning clockwise at cw_dps; returns end time."""
+    for _ in range(round(seconds * hz)):
+        t += 1 / hz
+        imu._step(bias + imu.sign * cw_dps + rng.gauss(0, 0.1), t)
+    return t
+
+
+def _tracking(bias):
+    t = [0.0]
+    imu = LSM9DS1(clock=lambda: t[0])
+    imu.bias, imu._started = bias, True
+    return imu, t
+
+
+def test_turn_integration():
+    rng = random.Random(1)
+    imu, t = _tracking(bias=12.0)
+    t[0] = _sim(imu, 0.0, 1.0, 0, 12.0, rng)
+    t[0] = _sim(imu, t[0], 2.0, 45, 12.0, rng)       # 90 deg clockwise
+    t[0] = _sim(imu, t[0], 1.0, 0, 12.0, rng)
+    assert abs(imu.yaw - 90) < 0.5, imu.yaw
+    t[0] = _sim(imu, t[0], 4.0, -45, 12.0, rng)      # 180 back
+    assert abs(imu.yaw + 90) < 1.0, imu.yaw
+
+
+def test_bias_follows_drift_when_still():
+    rng = random.Random(2)
+    imu, t = _tracking(bias=12.0)
+    t[0] = _sim(imu, 0.0, 10.0, 0, 12.3, rng)        # bias crept 0.3 deg/s
+    assert abs(imu.bias - 12.3) < 0.05 and imu.bias_updates > 0
+    yaw = imu.yaw
+    t[0] = _sim(imu, t[0], 60.0, 0, 12.3, rng)
+    assert abs(imu.yaw - yaw) < 0.5, "drift after the bias caught up"
+    before = imu.bias
+    t[0] = _sim(imu, t[0], 2.0, 30, 12.3, rng)       # turning: bias must not move
+    assert imu.bias == before
+
+
+def test_faults():
+    rng = random.Random(3)
+    imu, t = _tracking(bias=0.0)
+    t[0] = _sim(imu, 0.0, 0.5, 0, 0.0, rng)
+    imu._step(0.0, t[0] + 0.6)                       # dropout
+    try:
+        imu.yaw
+        raise AssertionError("gap accepted")
+    except ImuError as e:
+        assert "heading lost" in str(e)
+    imu, t = _tracking(bias=0.0)
+    t[0] = _sim(imu, 0.0, 0.5, 0, 0.0, rng)
+    imu._step(240.0, t[0])
+    try:
+        imu.yaw
+        raise AssertionError("saturation accepted")
+    except ImuError:
+        pass
+    imu, t = _tracking(bias=0.0)
+    _sim(imu, 0.0, 0.5, 0, 0.0, rng)
+    t[0] = 2.0
+    try:
+        imu.yaw
+        raise AssertionError("stale yaw accepted")
     except ImuError:
         pass
 
 
-def test_unwrap():
-    assert unwrap(350, 350, 10) == 370
-    assert unwrap(10, 370, 350) == 350
-    assert unwrap(5, -355, 355) == -365
+def test_live_thread():
+    """Real thread on the fake bus: calibrates, tracks, faults on a dead bus."""
+    saved = imu_mod.MAX_GAP_S, imu_mod.STALE_S
+    bus = FakeI2C(gyro_z=-7.0, noise=0.05)
+    imu = LSM9DS1(bus_factory=lambda: bus).open()
+    try:
+        imu.start_tracking(calibrate_s=0.2)
+        assert abs(imu.bias + 7.0) < 0.1, imu.bias
+        bus.gyro_z = -7.0 - 30.0                     # 30 deg/s clockwise
+        time.sleep(0.5)
+        assert 10 < imu.yaw < 20, imu.yaw
+        bus.fail = True
+        time.sleep(imu_mod.MAX_GAP_S + 0.2)
+        try:
+            imu.yaw
+            raise AssertionError("dead bus not reported")
+        except ImuError:
+            pass
+    finally:
+        bus.fail = False
+        imu.close()
+        imu_mod.MAX_GAP_S, imu_mod.STALE_S = saved
 
 
 class SimRobot:

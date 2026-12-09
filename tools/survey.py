@@ -5,7 +5,7 @@
     python3 tools/survey.py run  --width 3 --length 5 --dry-run
                                                            simulated rover, no hardware
     python3 tools/survey.py run  --width 3 --length 5      MOVES MOTORS: the real survey
-        --no-gyro                                          heading from encoders (no BNO055 yet)
+        --no-gyro                                          heading from encoders (no gyro)
 
 Start position: rover at the plot's near corner, facing along the plot, with
 the lanes advancing to the side set in config/rover.toml [survey] side.
@@ -19,7 +19,6 @@ import argparse
 import contextlib
 import signal
 import sys
-import time
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
@@ -50,7 +49,7 @@ def run_real(args, plan) -> None:
     from rover import Rover
     from rover.camera import Camera
     from rover.heading import EncoderYaw, HeadingControl
-    from rover.imu import BNO055
+    from rover.imu import LSM9DS1, ImuError
     from rover.power import PowerGuard
 
     # A dropped SSH session (hangup) or kill stops the survey cleanly: motors
@@ -60,7 +59,7 @@ def run_real(args, plan) -> None:
     signal.signal(signal.SIGHUP, interrupt)
     signal.signal(signal.SIGTERM, interrupt)
 
-    with Rover() as rover, (contextlib.nullcontext() if args.no_gyro else BNO055()) as gyro:
+    with Rover() as rover, (contextlib.nullcontext() if args.no_gyro else LSM9DS1()) as gyro:
         guard = PowerGuard(rover)
         problems = guard.check_start()
         if problems:
@@ -70,12 +69,10 @@ def run_real(args, plan) -> None:
             print("no gyro: heading from encoders only; turns may be off by ~10%")
         else:
             imu = gyro
-            imu.start_tracking()
-            deadline = time.monotonic() + 15
-            while imu.calibration()["gyro"] < 3:   # gyro calibrates while standing still
-                if time.monotonic() > deadline:
-                    sys.exit("gyro did not calibrate; keep the rover still and retry")
-                time.sleep(0.2)
+            try:
+                imu.start_tracking()   # measures the gyro bias: rover must stand still
+            except ImuError as e:
+                sys.exit(f"gyro: {e}")
         camera = None if args.no_camera else Camera().open()
         try:
             folder = new_survey_dir(args.label)
@@ -103,7 +100,7 @@ def main() -> None:
             p.add_argument("--dry-run", action="store_true")
             p.add_argument("--seed", type=int, default=0, help="dry run randomness")
             p.add_argument("--no-camera", action="store_true")
-            p.add_argument("--no-gyro", action="store_true", help="heading from encoders only (no BNO055 fitted)")
+            p.add_argument("--no-gyro", action="store_true", help="heading from encoders only (no gyro fitted)")
             p.add_argument("--label", default="")
     args = parser.parse_args()
     plan = build_plan(args)

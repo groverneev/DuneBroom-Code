@@ -138,9 +138,9 @@ other pictures if needed
 ## Status (2026-12-08)
 
 - **Next:** solder the LSM9DS1 header (VIN, 3V3, GND, SCL, SDA), then
-  rewrite `rover/imu.py` for it (I2C, gyro-Z integration, bias re-zero
-  when still, treat read errors as a stop), `tools/imu.py watch` for drift
-  and a hand-turn sign check, then `turn`. Then the first sand session, in order: `preflight.py`,
+  `tools/imu.py watch` still (drift, noise: tune `CALIBRATE_MAX_SD` and
+  the `STILL_*` thresholds in `rover/imu.py`) and with hand turns (sign;
+  a 360 deg turn checks scale), then `turn`. Then the first sand session, in order: `preflight.py`,
   hand-push `ground_shift.py live` ~1 m along a tape, small survey in tmux
   (`survey.py run --width 1 --length 2 --no-gyro --label sand1`, user
   confirms in person), `capture.py --snapshot` over real trash and shells
@@ -148,8 +148,10 @@ other pictures if needed
 - **Motion (1):** drive by distance works: ticks_per_mm 5.36 on hardwood,
   straight and repeatable (recheck on sand). Turns 7.54 ticks/deg but skid
   turns scatter ~±10%, too much for lane ends; open-loop, the left track
-  runs ~4% ahead. Fix is the gyro: `rover/imu.py` (still the BNO055 UART
-  driver; needs an LSM9DS1 version; unwrapped clockwise yaw) and `rover/heading.py` (encoder turn, then gyro
+  runs ~4% ahead. Fix is the gyro: `rover/imu.py` (LSM9DS1: gyro Z at 238 Hz
+  integrated on the Pi, bias measured still at start and nudged in still
+  moments, unwrapped clockwise yaw; dropouts, chip resets and saturation
+  raise ImuError so turns stop; fake-bus tests only) and `rover/heading.py` (encoder turn, then gyro
   corrections; turns to absolute headings) are written, simulated only
   (98% of turns within 1.5 deg).
 - **Capture (2):** 5 fps 1080p frames + odometry. Lock meters to brightness

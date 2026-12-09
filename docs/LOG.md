@@ -11,6 +11,9 @@ commits and `AGENTS.md`.
 - Wired it to the Pi over I2C without solder: it answers at the right
   addresses and reads flat, chip up, but the press-fit pins only make
   contact on and off, too flaky even on the desk. Soldering is next.
+- Rewrote the gyro driver for the new chip: the Pi adds up the turn rate,
+  re-zeroes it when the rover is still, and stops trusting the heading
+  if readings drop out. Tested in simulation; real test after soldering.
 
 ## 2026-11-30 — ~1 h
 - SAM 3 access request still pending at Meta; ran an unofficial copy of
