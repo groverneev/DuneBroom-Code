@@ -8,7 +8,7 @@ Needs the ML venv on the Pi (~/dbml: torch, transformers, ultralytics):
     ~/dbml/bin/python tools/detect_trial.py --model yoloe --imgsz 640 --out yoloe640 IMG...
     models: owlv2, yoloworld, yoloe, yoloe-pf (prompt-free: names what it
     sees), gdino (Grounding DINO base), llmdet, mmgdino (MM-Grounding-DINO),
-    litter (YOLOv8n trained on litter), sam3 (ungated mirror jetjodh/sam3 of facebook/sam3, whose access
+    litter (YOLOv8n trained on litter), yolo (our own, --weights W), sam3 (ungated mirror jetjodh/sam3 of facebook/sam3, whose access
     request is still pending)
 
 Natural things (shells, leaves, stones...) are prompted too, so the model can
@@ -43,7 +43,7 @@ TRASH_WORDS = {"cap", "cigarette", "butt", "wrapper", "straw", "plastic", "bag",
 
 
 def is_trash(label: str) -> bool:
-    return label in TRASH or (label not in NATURAL and bool(TRASH_WORDS & set(label.lower().split())))
+    return label == "trash" or label in TRASH or (label not in NATURAL and bool(TRASH_WORDS & set(label.lower().split())))
 
 
 def owlv2(model_id: str = "google/owlv2-base-patch16-ensemble"):
@@ -178,12 +178,23 @@ def litter(repo: str = "esapzoi/litter-detection-yolov8"):
     return run
 
 
+def yolo(weights: str = "data/models/trash.pt", imgsz: int = 1280):
+    """Our own trained detector (tools/bepli_to_yolo.py + ultralytics): every class is trash."""
+    from ultralytics import YOLO
+    model = YOLO(weights)
+
+    def run(bgr: np.ndarray, thresh: float):
+        r = model.predict(bgr, conf=thresh, imgsz=imgsz, verbose=False)[0]
+        return [("trash", float(s), [float(v) for v in b]) for s, b in zip(r.boxes.conf, r.boxes.xyxy)]
+    return run
+
+
 MODELS = {
     "owlv2": owlv2, "yoloworld": yoloworld, "yoloe": yoloe, "yoloe-pf": yoloe_pf, "litter": litter,
     "gdino": gdino,
     "llmdet": lambda: gdino("iSEE-Laboratory/llmdet_base"),
     "mmgdino": lambda: gdino("openmmlab-community/mm_grounding_dino_base_all"),
-    "sam3": sam3,
+    "sam3": sam3, "yolo": yolo,
 }
 
 
@@ -221,12 +232,15 @@ def main() -> None:
     parser.add_argument("--model", choices=MODELS, required=True)
     parser.add_argument("--thresh", type=float, default=0.1)
     parser.add_argument("--imgsz", type=int, help="inference size for the YOLO models (default 1280)")
+    parser.add_argument("--weights", help="weights for --model yolo (default data/models/trash.pt)")
     parser.add_argument("--out", help="output folder name under data/detect/ (default: the model name)")
     parser.add_argument("images", nargs="+")
     args = parser.parse_args()
 
     t = time.perf_counter()
     kw = {"imgsz": args.imgsz} if args.imgsz else {}
+    if args.weights:
+        kw["weights"] = args.weights
     run = MODELS[args.model](**kw)
     print(f"{args.model} loaded in {time.perf_counter() - t:.1f} s", flush=True)
     out_dir = OUT / (args.out or args.model)

@@ -190,10 +190,13 @@ other pictures if needed
   1280 (splits zip ties into several boxes), 4 s at 640 (misses one).
   `tools/detect_eval.py GT.json detections.json [--merge]` scores against
   COCO labels (precision/recall/count error; `--merge` joins overlapping
-  boxes into one item). Training YOLO11n on the Pi CPU: ~1 s/image/epoch;
-  inference 0.5 s/frame. Next: score models on BePLi v2 (public beach
-  plastic set, COCO masks, downloading to `~/datasets/bepli2`), then real
-  beach frames. Slow on the Pi: run only on new-ground frames, or on the laptop.
+  boxes into one item). Own detector: `tools/bepli_to_yolo.py` turns BePLi
+  v2 (public beach plastic set, 3722 photos, COCO, CC BY-NC-SA) into a
+  one-class YOLO set + test_gt.json; train on the PC (RTX 5070 Ti, uv
+  Python 3.11 with CUDA torch + ultralytics), weights to
+  `data/models/trash.pt` on the Pi, run with `detect_trial.py --model yolo`.
+  YOLO11n on the Pi CPU: inference 0.5 s/frame at 640. Next: first BePLi
+  model + zero-shot baseline on its test split, then real beach frames. Slow on the Pi: run only on new-ground frames, or on the laptop.
 - **Phone-only control works** from a cold boot on home Wi-Fi; untested with
   only the hotspot around (home has priority, so test away from home).
 - **Watch:** I2C between Uno and driver (a loose SDA wire once lost a stop;
