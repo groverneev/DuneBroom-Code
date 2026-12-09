@@ -178,8 +178,9 @@ def litter(repo: str = "esapzoi/litter-detection-yolov8"):
     return run
 
 
-def yolo(weights: str = str(ROOT / "data" / "models" / "trash.pt"), imgsz: int = 1280):
-    """Our own trained detector (tools/coco_to_yolo.py + ultralytics): every class is trash."""
+def yolo(weights: str = str(ROOT / "data" / "models" / "trash.pt"), imgsz: int = 640):
+    """Our own trained detector (tools/coco_to_yolo.py + tools/train_detector.py): every class
+    is trash. Trained at 640, so that is the default size."""
     from ultralytics import YOLO
     model = YOLO(weights)
 
@@ -231,7 +232,7 @@ def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--model", choices=MODELS, required=True)
     parser.add_argument("--thresh", type=float, default=0.1)
-    parser.add_argument("--imgsz", type=int, help="inference size for the YOLO models (default 1280)")
+    parser.add_argument("--imgsz", type=int, help="inference size for the YOLO models (default 1280; yolo 640)")
     parser.add_argument("--weights", help="weights for --model yolo (default data/models/trash.pt)")
     parser.add_argument("--out", help="output folder name under data/detect/ (default: the model name)")
     parser.add_argument("images", nargs="+")

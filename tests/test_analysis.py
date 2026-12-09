@@ -118,6 +118,28 @@ def test_hybrid_heading_without_gyro():
         assert abs(res.summary["end_pose"][2] - true_yaw) < 1.5, (res.summary["end_pose"], true_yaw)
 
 
+def test_visual_poses_check_mount_and_slip():
+    """Camera actually mounted with forward = image right, config says top,
+    tracks slipping 10%: the image check reports both, and visual poses
+    (with the mount fixed) place items where they are."""
+    import dataclasses
+    plan = make_plan(700, 1000, load_survey_settings())
+    beach = Beach(plan.width_mm, plan.length_mm, res=1.0, seed=8)
+    beach.scatter(12, 0)
+    with tempfile.TemporaryDirectory() as d:
+        folder = Path(d)
+        film_survey(folder, beach, plan, MODEL, "right", seed=8, slip=0.1, log=lambda *a: None)
+        oracle = json.loads((folder / "oracle.json").read_text())
+        wrong = dataclasses.replace(load_analysis_settings(), pose="hybrid", image_forward="top")
+        check = analyze(folder, detections=oracle, settings=wrong, log=lambda *a: None).summary["image_check"]
+        assert check["forward_edge"] == "right", check
+        assert abs(check["distance_ratio"] - 0.9) < 0.03, check
+        fixed = dataclasses.replace(wrong, pose="visual", image_forward="right")
+        save(analyze(folder, detections=oracle, settings=fixed, log=lambda *a: None), folder / "analysis")
+        r = evaluate(folder)
+        assert r["position_error_mm"] < 20 and abs(r["count_error"]) <= 1, r
+
+
 if __name__ == "__main__":
     for name, fn in list(globals().items()):
         if name.startswith("test_"):

@@ -7,6 +7,7 @@
     python3 tools/analyze.py ... --model yoloe --thresh 0.1          any detect_trial.py model
     python3 tools/analyze.py ... --pose hybrid                       surveys without the gyro: headings
                                                                      from image rotation (ground shift)
+    python3 tools/analyze.py ... --pose visual                       distances from the images too (slip)
 
 The detector needs the ML venv (Pi: ~/dbml/bin/python). Writes
 <run>/analysis/: summary.json (count, area seen, density), items.csv (one
@@ -35,8 +36,9 @@ def main() -> None:
     ap.add_argument("--weights", help="weights for --model yolo (default data/models/trash.pt)")
     ap.add_argument("--imgsz", type=int)
     ap.add_argument("--thresh", type=float, help="score threshold (default: config [analysis] thresh)")
-    ap.add_argument("--pose", choices=["odometry", "hybrid"],
-                    help="hybrid: heading from image rotation (for surveys without the gyro); default: config")
+    ap.add_argument("--pose", choices=["odometry", "hybrid", "visual"],
+                    help="hybrid: heading from image rotation (surveys without the gyro); visual: also distance "
+                         "(track slip on sand); default: config")
     ap.add_argument("--owner", choices=["auto", "band", "first"],
                     help="which lane counts ground two lanes saw (default: config; auto = band, or first with hybrid)")
     ap.add_argument("--all-frames", action="store_true", help="detect on every lane frame, not just picked ones")

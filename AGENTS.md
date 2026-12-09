@@ -205,13 +205,16 @@ other pictures if needed
   1280 (splits zip ties into several boxes), 4 s at 640 (misses one).
   `tools/detect_eval.py GT.json detections.json [--merge]` scores against
   COCO labels (precision/recall/count error; `--merge` joins overlapping
-  boxes into one item). Own detector: `tools/coco_to_yolo.py` turns BePLi
-  v2 (public beach plastic set, 3722 photos, COCO, CC BY-NC-SA) into a
-  one-class YOLO set + test_gt.json; train on the PC (RTX 5070 Ti, uv
-  Python 3.11 with CUDA torch + ultralytics), weights to
-  `data/models/trash.pt` on the Pi, run with `detect_trial.py --model yolo`.
-  YOLO11n on the Pi CPU: inference 0.5 s/frame at 640. Next: first BePLi
-  model + zero-shot baseline on its test split, then real beach frames. Slow on the Pi: run only on new-ground frames, or on the laptop.
+  boxes into one item). **Own detector (2026-12-09, docs/detector.md):**
+  BePLi turned out to be wide landscape photos (items ~13 px) and doesn't
+  transfer; TACO (close-up litter, CC BY 4.0) does. YOLO11s trained on TACO
+  + BePLi (BePLi's driftwood and stones as background) on the PC:
+  `data/models/tacobepli-s640-flip.pt`, F1 0.56 on TACO test vs 0.42 for
+  YOLOE; on synthetic surveys count +10 to +27 % at thresh 0.5, nearly all
+  from natural things (painted shells, pebbles) taken for trash. Not on the
+  Pi yet: copy it there as `data/models/trash.pt` (est. ~0.9 s/frame at
+  640). Real labelled beach frames (`label.py`) are now the bottleneck:
+  they set the threshold and are the only real test.
 - **Analysis (7-9), synthetic only:** `rover/analysis.py` picks lane
   frames spaced to see all ground once (sharpest per spot, ~3 of 8),
   detects, maps boxes to plot mm (lens model + odometry; `[analysis]
@@ -222,7 +225,11 @@ other pictures if needed
   lanes ~20 deg (count 15-30% off, much of the plot unseen); `analyze.py
   --pose hybrid` takes headings from image rotation between frames (mount
   independent) and distance from encoders: end heading within 0.5 deg,
-  count +4-8% on what was seen. Use it for the `--no-gyro` sand survey.
+  count +4-8% on what was seen. `--pose visual` also takes distance from
+  the images (track slip on sand: with 10% slip density -6% vs -11%, items
+  placed within 9 mm vs 31 mm). hybrid/visual print which image edge the
+  ground says is forward and image/encoder distance: run hybrid on the first
+  sand survey to confirm `image_forward` and measure slip, then use visual.
 - **Phone-only control works** from a cold boot on home Wi-Fi; untested with
   only the hotspot around (home has priority, so test away from home).
 - **Watch:** I2C between Uno and driver (a loose SDA wire once lost a stop;

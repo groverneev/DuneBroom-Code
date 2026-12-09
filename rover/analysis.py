@@ -16,7 +16,7 @@ Runs after the survey, on the Pi or a laptop, from the survey folder alone
    Neighbouring lanes overlap too, and odometry drifts between lanes (tens
    of cm with no gyro), so ground seen by two lanes belongs to one: with
    odometry poses, the lane whose planned line is nearer ("band"); with
-   hybrid poses (image headings), the lane that saw it first ("first").
+   poses from the images (hybrid, visual), the lane that saw it first ("first").
 5. Area: the ground the picked frames saw inside the plot, each lane only
    its own. Density = items / that area, so missed ground doesn't dilute it.
 
@@ -51,7 +51,7 @@ class AnalysisSettings:
     max_item_mm: float    # picked frames overlap by this much along a lane
     match_mm: float       # sightings whose centres are this close are one item
     thresh: float         # detector score threshold
-    pose: str = "odometry"   # or "hybrid": heading from image rotation, distance from the encoders
+    pose: str = "odometry"   # hybrid: heading from image rotation; visual: slide from the images too
     owner: str = "auto"      # which lane counts shared ground: band / first / auto (band for odometry poses)
 
 
@@ -65,8 +65,8 @@ def load_analysis_settings(path: str | Path = DEFAULT_CONFIG_PATH) -> AnalysisSe
                          pose=a.get("pose", "odometry"), owner=a.get("owner", "auto"))
     if s.owner not in ("auto", "band", "first"):
         raise ValueError("analysis owner must be auto, band or first")
-    if s.pose not in ("odometry", "hybrid"):
-        raise ValueError("analysis pose must be odometry or hybrid")
+    if s.pose not in ("odometry", "hybrid", "visual"):
+        raise ValueError("analysis pose must be odometry, hybrid or visual")
     if s.image_forward not in ("top", "bottom", "left", "right"):
         raise ValueError("analysis image_forward must be top, bottom, left or right")
     return s
@@ -199,19 +199,33 @@ def pick_frames(frames: list[Frame], geo: Geometry, folder: Path, overlap_mm: fl
     return picked
 
 
-def hybrid_poses(frames: list[Frame], folder: Path, model: CameraModel, ticks_per_mm: float,
-                 min_response: float = 0.08, log=print) -> int:
-    """Re-derive every frame's pose: heading changes from the image rotation
-    between successive frames (ground shift), distance from the encoders.
-    Skid turns scatter ~10% by encoder counts, so without a gyro the heading
-    is the weak part of odometry; the image rotation doesn't care how the
-    camera is mounted (any in-plane mount turns the same way). Pairs whose
-    match is weak, or where the encoders didn't move, keep odometry's turn.
-    Changes frames in place; returns how many pairs used the image."""
+def image_poses(frames: list[Frame], folder: Path, model: CameraModel, ticks_per_mm: float,
+                translate: bool = False, image_forward: str = "top", ahead_mm: float = 0.0,
+                min_response: float = 0.08, max_slide_mm: float = 150, log=print) -> dict:
+    """Re-derive every frame's pose from the ground shift between successive frames.
+
+    hybrid (translate=False): heading changes from the image rotation,
+    distance from the encoders. Skid turns scatter ~10% by encoder counts,
+    so without a gyro the heading is odometry's weak part; the image
+    rotation doesn't depend on how the camera is mounted.
+    visual (translate=True): the slide too, so track slip on sand (encoders
+    counting more than the ground moved) doesn't stretch the map. Needs
+    image_forward right (the hand-push test) and the camera height from the
+    calibration (sinking into sand shrinks distances by height change / 269 mm).
+
+    Pairs whose match is weak, or that disagree with odometry's turn by over
+    30 deg, fall back to odometry; frames where the encoders didn't move keep
+    the pose. Changes frames in place.
+
+    Also checks the setup from straight moves: which image edge the camera
+    slides toward when the encoders say forward (should be image_forward),
+    and image distance / encoder distance (below 1 = the tracks slipped, or
+    ticks_per_mm is off for this ground). Returns those numbers."""
     from rover.ground_shift import ShiftEstimator
     est = ShiftEstimator(model)
-    x, y, yaw = frames[0].pose
+    rx, ry, yaw = frames[0].pose
     used = 0
+    straight = []                        # (image angle of the slide, image / encoder distance)
     prev, prev_p = frames[0], None
     for k, f in enumerate(frames):
         if k == 0:
@@ -220,22 +234,41 @@ def hybrid_poses(frames: list[Frame], folder: Path, model: CameraModel, ticks_pe
         dl, dr = f.ticks[0] - prev.ticks[0], f.ticks[1] - prev.ticks[1]
         d_odo = f.pose[2] - prev.pose[2]
         if dl == 0 and dr == 0:          # standing still: nothing moved, keep the reference frame
-            f.pose = (x, y, yaw)
+            f.pose = (rx, ry, yaw)
             continue
         p = est.prepare(cv2.imread(str(folder / f.file), cv2.IMREAD_GRAYSCALE))
         s = est.estimate(prev_p, p)
-        d_yaw = d_odo
-        if s.response >= min_response and abs(s.rot_deg - d_odo) < 30:
-            d_yaw = s.rot_deg
-            used += 1
+        good = s.response >= min_response and abs(s.rot_deg - d_odo) < 30
+        d_yaw = s.rot_deg if good else d_odo
+        used += good
         ds = (dl + dr) / 2 / ticks_per_mm
-        mid = math.radians(yaw + d_yaw / 2)
-        x, y, yaw = x + ds * math.sin(mid), y + ds * math.cos(mid), yaw + d_yaw
-        f.pose = (x, y, yaw)
+        if good and abs(d_yaw) < 1 and abs(ds) > 20 and s.dist_mm < max_slide_mm and dl * dr > 0:
+            sign = 1 if ds > 0 else -1
+            straight.append((math.degrees(math.atan2(sign * s.y_mm, sign * s.x_mm)), s.dist_mm / abs(ds)))
+        h = math.radians(yaw)
+        if translate and good and s.dist_mm < max_slide_mm:
+            # Camera motion in frame a's image axes (x right, y up) -> rover (right, forward).
+            r, fw = {"top": (s.x_mm, s.y_mm), "bottom": (-s.x_mm, -s.y_mm),
+                     "right": (-s.y_mm, s.x_mm), "left": (s.y_mm, -s.x_mm)}[image_forward]
+            cx = rx + ahead_mm * math.sin(h) + fw * math.sin(h) + r * math.cos(h)
+            cy = ry + ahead_mm * math.cos(h) + fw * math.cos(h) - r * math.sin(h)
+            yaw += d_yaw
+            h2 = math.radians(yaw)
+            rx, ry = cx - ahead_mm * math.sin(h2), cy - ahead_mm * math.cos(h2)
+        else:
+            mid = math.radians(yaw + d_yaw / 2)
+            rx, ry, yaw = rx + ds * math.sin(mid), ry + ds * math.cos(mid), yaw + d_yaw
+        f.pose = (rx, ry, yaw)
         prev, prev_p = f, p
         if k % 100 == 0:
             log(f"  poses {k}/{len(frames)}")
-    return used
+    check = {"pairs_from_images": used, "pairs": len(frames) - 1, "straight_pairs": len(straight)}
+    if straight:
+        edges = {"right": 0, "top": 90, "left": 180, "bottom": -90}
+        votes = {e: sum(1 for a, _ in straight if abs((a - deg + 180) % 360 - 180) < 45) for e, deg in edges.items()}
+        check.update(forward_edge=max(votes, key=votes.get), forward_votes=votes,
+                     distance_ratio=round(float(np.median([r for _, r in straight])), 3))
+    return check
 
 
 # ---- detections on the plot ----
@@ -455,11 +488,21 @@ def analyze(folder: Path, detector=None, detections: dict | None = None,
     geo = Geometry(model, plan, settings.image_forward)
     frames = load_frames(folder)
     t0 = time.perf_counter()
-    if settings.pose == "hybrid":
+    image_check = None
+    if settings.pose in ("hybrid", "visual"):
         from rover.config import load_config
-        used = hybrid_poses(frames, folder, model, load_config().ticks_per_mm, log=log)
-        log(f"hybrid poses: image heading on {used} of {len(frames) - 1} frame pairs "
+        image_check = image_poses(frames, folder, model, load_config().ticks_per_mm,
+                                  translate=settings.pose == "visual", image_forward=settings.image_forward,
+                                  ahead_mm=geo.ahead, log=log)
+        c = image_check
+        log(f"{settings.pose} poses: from the images on {c['pairs_from_images']} of {c['pairs']} frame pairs "
             f"({time.perf_counter() - t0:.0f} s); end yaw {frames[-1].pose[2]:.1f} deg")
+        if "forward_edge" in c:
+            log(f"  straight moves ({c['straight_pairs']}): the ground slides as if forward = image "
+                f"{c['forward_edge']} {c['forward_votes']}; image / encoder distance {c['distance_ratio']}")
+            if c["forward_edge"] != settings.image_forward:
+                log(f"  WARNING: config [analysis] image_forward = {settings.image_forward!r}, "
+                    f"the images say {c['forward_edge']!r}")
     t_pose = time.perf_counter() - t0
     t0 = time.perf_counter()
     if all_frames:
@@ -523,6 +566,7 @@ def analyze(folder: Path, detector=None, detections: dict | None = None,
         "pose": settings.pose,
         "owner": owner,
         "end_pose": [round(v, 1) for v in frames[-1].pose] if frames else None,
+        "image_check": image_check,
         "seconds": {"pose": round(t_pose, 1), "pick": round(t_pick, 1), "detect": round(t_detect, 1),
                     "per_frame": round(t_detect / ran, 2) if ran else None},
         "per_lane": per_lane,

@@ -460,7 +460,7 @@ def _result(kind, left, right):
 
 
 def film_survey(folder: Path, beach: Beach, plan, model: CameraModel, image_forward: str = "top",
-                gyro: bool = True, seed: int = 0, blur_moving: tuple[float, float] = (3, 9),
+                gyro: bool = True, seed: int = 0, slip: float = 0.0, blur_moving: tuple[float, float] = (3, 9),
                 jpeg_quality: int = 90, log=print) -> dict:
     """Run the survey plan on the simulated rover over `beach`, saving a
     survey folder like the real one plus truth.json and oracle.json."""
@@ -475,7 +475,7 @@ def film_survey(folder: Path, beach: Beach, plan, model: CameraModel, image_forw
     geo = Geometry(model, plan_d, image_forward)
     rng = np.random.default_rng(seed)
     ren = Renderer(beach, geo, rng)
-    sim = FilmingRover(seed=seed)
+    sim = FilmingRover(seed=seed, slip=(0.98 - slip, 1.02 - slip))
     imu = sim if gyro else EncoderYaw(sim)
     runner = SurveyRunner(plan, sim, imu, HeadingControl(sim, imu), folder)
     rows, poses, oracle = [], [], {}
@@ -508,6 +508,7 @@ def film_survey(folder: Path, beach: Beach, plan, model: CameraModel, image_forw
                     "x_mm", "y_mm", "yaw", "phase", "lane"])
         w.writerows(rows)
     truth = {"plot_mm": [beach.width, beach.length], "image_forward": image_forward, "gyro": gyro, "seed": seed,
+             "slip": slip,
              "items": [asdict(t) for t in beach.things if t.trash],
              "natural": [asdict(t) for t in beach.things if not t.trash],
              "true_poses": poses}

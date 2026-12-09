@@ -43,6 +43,8 @@ def main() -> None:
     ap.add_argument("--natural", type=int, default=30, help="shells, pebbles, twigs, seaweed")
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--no-gyro", action="store_true")
+    ap.add_argument("--slip", type=float, default=0.0,
+                    help="track slip: the ground moves this fraction less than the encoders say (sand ~0.05-0.15)")
     ap.add_argument("--res", type=float, default=0.5, help="mm per pixel of the painted plot")
     ap.add_argument("--cutouts", type=Path, help="COCO dataset folder (masks): paste its items as trash")
     ap.add_argument("--cutout-names", type=Path,
@@ -80,7 +82,7 @@ def main() -> None:
     n_trash = sum(t.trash for t in beach.things)
     print(f"beach painted: {n_trash} trash, {len(beach.things) - n_trash} natural ({time.perf_counter() - t:.0f} s)")
     s = film_survey(folder, beach, plan, CameraModel.load(), load_analysis_settings().image_forward,
-                    gyro=not args.no_gyro, seed=args.seed)
+                    gyro=not args.no_gyro, seed=args.seed, slip=args.slip)
     print(f"{s['status']}: {s['lanes_done']}/{s['lanes_planned']} lanes, {s['frames']} frames "
           f"({time.perf_counter() - t:.0f} s)")
     print(f"saved {folder}")
