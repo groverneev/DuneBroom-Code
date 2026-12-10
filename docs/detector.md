@@ -79,7 +79,7 @@ four surveys (187 items). * = trained on that set's train split.
 
 | model | TACO | PlastOPol | zoomed BePLi | synthetic recall, count error, false on natural | Pi s/frame |
 |---|---|---|---|---|---|
-| s TACO + BePLi (`tacobepli-s640-flip`) | 0.56* | 0.63 | 0.54 | 0.91, +19 %, 44 | ~0.9 (est.) |
+| s TACO + BePLi (`tacobepli-s640-flip`) | 0.56* | 0.63 | 0.54 | 0.91, +19 %, 44 | ~0.6 |
 | s TACO + PlastOPol + BePLi (`all3`) | 0.57* | 0.77* | 0.54 | 0.91, +30 %, 66 | ~0.9 (est.) |
 | n zoomed BePLi (`zoom-n640`, on the Pi) | 0.39 | 0.56 | 0.61* | 0.86, +20 %, 52 | 0.24 |
 | s zoomed BePLi (`zoom-s640`) | 0.41 | 0.56 | 0.61* | 0.91, +29 %, 58 | ~0.9 (est.) |
@@ -88,9 +88,11 @@ four surveys (187 items). * = trained on that set's train split.
 No model wins everywhere: each is best on what it trained on. The
 synthetic litter is cut from TACO photos, which favours TACO-trained
 models; the painted shells and pebbles don't, and there adding PlastOPol
-always adds false finds (44 -> 66, 52 -> 70). `zoom-n640` on the Pi counts
-about as well as `tacobepli-s640-flip` at a quarter of the time, so it
-stays; at the Pi's conf ~0.2 it overcounts the synthetic beach (+47 % at
+always adds false finds (44 -> 66, 52 -> 70). On the Pi a whole analysis of an 85-frame
+synthetic survey (3 m^2) took 37 s with `zoom-n640` and 65 s with
+`tacobepli-s640-flip` (+25 % vs +10 % on that survey): both are cheap next
+to the drive, so speed doesn't decide. `zoom-n640` stays as `trash.pt`
+for now; at the Pi's conf ~0.2 it overcounts the synthetic beach (+47 % at
 0.3), so `[analysis] thresh` 0.5 matters. Put `tacobepli-s640-flip.pt`
 on the Pi too (`analyze.py --weights`) and let the first labelled sand
 frames choose.

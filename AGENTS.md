@@ -158,9 +158,9 @@ other pictures if needed
 - **Next:** solder the LSM9DS1 header (VIN, 3V3, GND, SCL, SDA), then
   `tools/imu.py watch` still (drift, noise: tune `CALIBRATE_MAX_SD` and
   the `STILL_*` thresholds in `rover/imu.py`) and with hand turns (sign;
-  a 360 deg turn checks scale), then `turn`. Before the beach: pull on the
-  Pi, copy `data/models/tacobepli-s640-flip.pt` from the PC to the Pi
-  (keep `trash.pt`; compare both with `analyze.py --weights`). First sand session, in order: `preflight.py`,
+  a 360 deg turn checks scale), then `turn`. On the beach, analyse each
+  survey with both models on the Pi (`trash.pt` and
+  `analyze.py --weights data/models/tacobepli-s640-flip.pt --out an-s`). First sand session, in order: `preflight.py`,
   hand-push `ground_shift.py live` ~1 m along a tape, small survey in tmux
   (`survey.py run --width 1 --length 2 --no-gyro --label sand1`, user
   confirms in person), `capture.py --snapshot` over real trash and shells.
@@ -207,7 +207,8 @@ other pictures if needed
   thin plastic. Own model: YOLO11s trained on the PC on TACO (close-up
   litter, CC BY 4.0) + BePLi (beach photos; its driftwood and stones teach
   background): `data/models/tacobepli-s640-flip.pt`, F1 0.56 on TACO test
-  (YOLOE 0.42). Not on the Pi yet (est. ~0.9 s/frame at 640). On synthetic surveys it finds ~90 % of the litter;
+  (YOLOE 0.42). On the Pi too: a full analysis of an 85-frame survey
+  takes 65 s (37 s with `trash.pt`). On synthetic surveys it finds ~90 % of the litter;
   most errors are natural things (shells, pebbles) taken for trash. Real
   labelled beach frames are the bottleneck: they set `[analysis] thresh`
   and are the only real test. `tools/detect_trial.py` runs any model on
@@ -231,8 +232,8 @@ other pictures if needed
   ~0.2. Boxes wrappers and paper on backyard frames, skips leaves, misses
   thin black zip ties. Compared on every test (`docs/detector.md`): no
   model wins everywhere; on the synthetic beach it counts like
-  `tacobepli-s640-flip` (+20 % vs +19 % at 0.5) at a quarter of the time,
-  so it stays. Use thresh 0.5, not 0.2 (+47 % there). Adding PlastOPol
+  `tacobepli-s640-flip` (+20 % vs +19 % at 0.5) and is faster, so it
+  stays for now. Use thresh 0.5, not 0.2 (+47 % there). Adding PlastOPol
   helps on PlastOPol but adds false finds on shells and pebbles.
 - **Phone-only control works** from a cold boot on home Wi-Fi; untested with
   only the hotspot around (home has priority, so test away from home).
