@@ -70,7 +70,14 @@ class Field:
         job = self.jobs.get(name)
         return job is not None and job.poll() is None
 
-    def analyze(self, name: str, pose: str) -> None:
+    def models(self) -> list[str]:
+        """Weights in data/models; trash.pt (the default) first."""
+        names = sorted(p.stem for p in (ROOT / "data" / "models").glob("*.pt"))
+        return sorted(names, key=lambda n: n != "trash")
+
+    def analyze(self, name: str, pose: str, model: str = "trash") -> None:
+        """trash.pt writes analysis/ (reviewed and labelled); any other model
+        writes an-<model>/ next to it, to compare counts."""
         with self.lock:
             if self.running(name):
                 return
@@ -79,9 +86,12 @@ class Field:
             cmd = [self.python, "-u", str(ROOT / "tools" / "analyze.py"), str(folder)]
             if pose in ("hybrid", "visual"):
                 cmd += ["--pose", pose]
+            if model != "trash" and model in self.models():
+                cmd += ["--weights", str(ROOT / "data" / "models" / f"{model}.pt"), "--out", f"an-{model}"]
+            else:
+                self.reviews.pop(name, None)       # results will change
+                self.labels.pop(name, None)
             self.jobs[name] = subprocess.Popen(cmd, stdout=log, stderr=subprocess.STDOUT, cwd=ROOT)
-            self.reviews.pop(name, None)       # results will change
-            self.labels.pop(name, None)
 
     def review(self, name: str) -> review_tool.Review | None:
         if name not in self.reviews and (self.surveys / name / "analysis" / "items.csv").exists():
@@ -141,11 +151,19 @@ class Field:
                                  f"image / encoder distance {c['distance_ratio']}</p>")
                 parts.append("<p><a class=b href='review/'>Review items</a><a class=b href='label/'>Label frames</a>"
                              "<a class=b href='items.jpg'>All crops</a></p><img src='map.png'>")
-            parts.append("<form method=post action='analyze'><p>"
+            others = [(d.name[3:], read_json(d / "summary.json")) for d in sorted(p.glob("an-*"))]
+            others = [(m, o) for m, o in others if o]
+            if others:
+                parts.append("<p class=dim>Other models: " + "; ".join(
+                    f"{html.escape(m)} {o['items']} items, {o['density_per_m2']}/m&sup2; ({o.get('pose', 'odometry')})"
+                    for m, o in others) + "</p>")
+            opts = "".join(f"<option>{html.escape(m)}</option>" for m in self.models())
+            parts.append("<form method=post action='analyze'><p>Model <select name=model>" + opts + "</select></p><p>"
                          + "".join(f"<button class=b name=pose value={v}>{'Re-a' if a else 'A'}nalyse ({v})</button>"
                                    for v in ("odometry", "hybrid", "visual"))
-                         + "</p><p class=dim>Detection runs on the Pi (~1 s per picked frame); motors don't move."
-                           "</p></form>")
+                         + "</p><p class=dim>Detection runs on the Pi (~0.5 s per picked frame); motors don't"
+                           " move. Models other than trash go to an-&lt;model&gt;/ for comparison;"
+                           " review and labels use trash.</p></form>")
             if (p / "analysis.log").exists() and not a:
                 parts.append(f"<pre>{html.escape((p / 'analysis.log').read_text(errors='replace')[-1500:])}</pre>")
         return (f"<!doctype html><html><head><title>{html.escape(name)}</title>{STYLE}</head><body><main>"
@@ -185,8 +203,8 @@ def make_handler(field: Field):
                 ctype = "image/png" if rest.endswith("png") else "image/jpeg"
                 return self._send(200, ctype, (folder / "analysis" / rest).read_bytes())
             if rest == "analyze" and method == "POST":
-                pose = parse_qs(body.decode()).get("pose", ["odometry"])[0]
-                field.analyze(name, pose)
+                form = parse_qs(body.decode())
+                field.analyze(name, form.get("pose", ["odometry"])[0], form.get("model", ["trash"])[0])
                 return self._send(303, "text/plain", b"", location=f"/s/{name}/")
             if rest == "review" or rest == "label":
                 return self._send(301, "text/plain", b"", location=f"/s/{name}/{rest}/")

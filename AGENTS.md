@@ -159,8 +159,8 @@ other pictures if needed
   `tools/imu.py watch` still (drift, noise: tune `CALIBRATE_MAX_SD` and
   the `STILL_*` thresholds in `rover/imu.py`) and with hand turns (sign;
   a 360 deg turn checks scale), then `turn`. On the beach, analyse each
-  survey with both models on the Pi (`trash.pt` and
-  `analyze.py --weights data/models/tacobepli-s640-flip.pt --out an-s`). First sand session, in order: `preflight.py`,
+  survey with both models on the Pi (`field.py` has a model choice:
+  other models go to `an-<model>/` and the page lists their counts). First sand session, in order: `preflight.py`,
   hand-push `ground_shift.py live` ~1 m along a tape, small survey in tmux
   (`survey.py run --width 1 --length 2 --no-gyro --label sand1`, user
   confirms in person), `capture.py --snapshot` over real trash and shells.
