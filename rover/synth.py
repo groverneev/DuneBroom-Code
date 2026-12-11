@@ -398,8 +398,9 @@ def plot_to_pixels(geo: Geometry, pts: np.ndarray, pose) -> np.ndarray:
 
 class FilmingRover(SimRover):
     """SimRover that moves in small steps and calls on_frame(phase hint) as a
-    camera at save_fps would see it: every mm_per_frame of travel, every
-    deg_per_frame of turning, and a couple of times while stopped."""
+    camera recording at save_fps / turn_fps would see it: every mm_per_frame
+    of travel, every deg_per_frame of turning, and a couple of times while
+    stopped."""
 
     def __init__(self, *a, mm_per_frame: float = 56.0, deg_per_frame: float = 24.0,
                  still_frames: int = 2, slip: tuple[float, float] = (0.98, 1.02), **kw):
@@ -473,7 +474,10 @@ def film_survey(folder: Path, beach: Beach, plan, model: CameraModel, image_forw
     geo = Geometry(model, plan_d, image_forward)
     rng = np.random.default_rng(seed)
     ren = Renderer(beach, geo, rng)
-    sim = FilmingRover(seed=seed, slip=(0.98 - slip, 1.02 - slip))
+    # Frames as the real recorder takes them: ~280 mm/s at save_fps, turns
+    # (~120 deg/s, gyro-measured) at turn_fps.
+    sim = FilmingRover(seed=seed, slip=(0.98 - slip, 1.02 - slip), mm_per_frame=280 / plan.settings.save_fps,
+                       deg_per_frame=120 / plan.settings.turn_fps)
     imu = sim if gyro else EncoderYaw(sim)
     runner = SurveyRunner(plan, sim, imu, HeadingControl(sim, imu), folder)
     rows, poses, oracle = [], [], {}

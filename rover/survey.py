@@ -45,6 +45,7 @@ class SurveySettings:
     speed: int
     segment_mm: float
     save_fps: float
+    turn_fps: float = 15.0
 
 
 def load_survey_settings(path: str | Path = DEFAULT_CONFIG_PATH,
@@ -66,6 +67,7 @@ def load_survey_settings(path: str | Path = DEFAULT_CONFIG_PATH,
         footprint_across_mm=across, footprint_along_mm=along,
         camera_ahead_mm=float(s["camera_ahead_mm"]), speed=int(s["speed"]),
         segment_mm=float(s["segment_mm"]), save_fps=float(s["save_fps"]),
+        turn_fps=float(s.get("turn_fps", s["save_fps"])),
     )
 
 
@@ -205,7 +207,8 @@ class SurveyLog:
 
 class SurveyRunner:
     """Drives a Plan. rover: Rover-like, imu: has .yaw, heading: HeadingControl.
-    camera (optional): rover.camera.Camera, recorded at settings.save_fps.
+    camera (optional): rover.camera.Camera, recorded at settings.save_fps
+    (settings.turn_fps while turning).
     guard (optional): rover.power.PowerGuard, checked between moves."""
 
     def __init__(self, plan: Plan, rover, imu, heading, folder: Path, camera=None, guard=None):
@@ -232,7 +235,8 @@ class SurveyRunner:
                                 extra_fields=["ms", "enc_left", "enc_right", "x_mm", "y_mm", "yaw", "phase", "lane",
                                               "exposure", "gain"],
                                 extra=lambda: [*self.odo.update(), self.phase, self.lane,
-                                               *self._exposure()]).start()
+                                               *self._exposure()],
+                                fast_fps=s.turn_fps, fast=lambda: self.phase == "turn").start()
             self.recorder = recorder
         status, started = "complete", time.time()
         try:

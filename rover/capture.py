@@ -32,13 +32,17 @@ def new_capture_dir(label: str = "") -> Path:
 
 
 class Recorder:
-    """Saves frames at `save_fps` on a background thread until stop()."""
+    """Saves frames at `save_fps` on a background thread until stop(), and
+    at `fast_fps` while fast() says so (turns: the view swings a long way)."""
 
     def __init__(self, camera: Camera, out_dir: Path, save_fps: float, odometry: Odometry | None = None,
-                 extra_fields: list[str] | None = None, extra: Callable[[], list] | None = None):
+                 extra_fields: list[str] | None = None, extra: Callable[[], list] | None = None,
+                 fast_fps: float | None = None, fast: Callable[[], bool] | None = None):
         self.camera = camera
         self.out_dir = out_dir
         self.period = 1.0 / save_fps
+        self.fast_period = 1.0 / fast_fps if fast_fps else self.period
+        self.fast = fast
         self.odometry = odometry
         self.extra_fields = extra_fields or []
         self.extra = extra
@@ -67,14 +71,15 @@ class Recorder:
             with open(self.out_dir / "frames.csv", "w", newline="") as f:
                 writer = csv.writer(f)
                 writer.writerow(["index", "file", "unix_time", "left_ticks", "right_ticks", *self.extra_fields])
-                next_t = time.monotonic()
+                last_t = time.monotonic() - self.period
                 while not self._stop.is_set():
                     t, frame = self.camera.read()  # always read: keeps the buffer fresh
-                    if time.monotonic() < next_t:
+                    period = self.fast_period if self.fast and self.fast() else self.period
+                    now = time.monotonic()
+                    if now - last_t < period:
                         continue
-                    next_t += self.period
-                    if next_t < time.monotonic():  # camera was busy (relevel): don't burst to catch up
-                        next_t = time.monotonic() + self.period
+                    # Keep the cadence; after a stall (relevel) start afresh instead of bursting.
+                    last_t = last_t + period if now - last_t < 2 * period else now
                     odo = self.odometry() if self.odometry else None
                     more = self.extra() if self.extra else []
                     self.count += 1

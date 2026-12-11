@@ -16,8 +16,10 @@ commits and `AGENTS.md`.
   third of motor stops didn't take for up to half a second, which caused
   most of the turn scatter; fixed in the Arduino firmware. Gyro-steered
   turns now land within 1.5 deg every time, in about 2 s.
-- The camera seems to have been knocked: it now sees the rover's own
-  tracks. Camera checks wait for a re-aim, recalibration and daylight.
+- With the light on, the camera confirmed: picture forward is the image
+  top, the picture's rotation matches the gyro, and the camera sits 31 cm
+  ahead of the turning centre. Turns are now recorded faster so the
+  picture-based heading keeps up.
 
 ## 2026-12-09 — ~5 h (Claude on the home PC, plus overnight training; no rover)
 - Overnight (unattended): trained trash detectors on the PC GPU from a

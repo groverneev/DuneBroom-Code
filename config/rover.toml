@@ -79,17 +79,23 @@ footprint_across_mm = 370   # rough, from the aim check at ~262 mm height
 footprint_along_mm = 210
 camera_across = "width"   # which image side is across the lane: width / height
 # How far the view's centre is ahead of the rover's turning centre. Turning
-# 180 deg moves the view by twice this, so lane ends drive it back. MEASURE.
-camera_ahead_mm = 0
+# 180 deg moves the view by twice this, so lane ends drive it back.
+# 2026-12-10, hardwood: 12 turn-in-place steps, the view swings on a circle:
+# 310 mm (pairs 293-320), and ~22 mm left of the centre line (unused).
+camera_ahead_mm = 310
 speed = 70                # PWM %; ~280 mm/s at 70 on hardwood
 segment_mm = 500          # lanes are driven in pieces, re-squared to the heading between
 save_fps = 5
+# While turning: the view is ~310 mm from the turning centre, so at 5 fps a
+# turn (~120 deg/s) swings it ~130 mm per frame, too far for the image
+# heading (--pose hybrid) to match frames. 15 fps: ~8 deg, ~45 mm.
+turn_fps = 15
 
 [analysis]
 # After-survey counting (rover/analysis.py, tools/analyze.py).
-# Image edge the rover's forward points to (top/bottom/left/right). "top":
-# driving forward slides the ground from top to bottom on the contact
-# sheets; confirm with a hand push (tools/ground_shift.py live).
+# Image edge the rover's forward points to (top/bottom/left/right).
+# Confirmed 2026-12-10: turning clockwise slides the view toward the image's
+# right edge, so forward is the top (image rotation matched the gyro to 0.1 deg).
 image_forward = "top"
 max_item_mm = 80          # picked frames overlap this much along a lane: items up to this size are whole in one
 match_mm = 30             # sightings closer than this on the ground are one item

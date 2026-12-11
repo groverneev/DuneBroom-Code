@@ -157,14 +157,9 @@ other pictures if needed
 
 ## Status (2026-12-10)
 
-- **Next:** the camera looks knocked: a 2026-12-10 floor frame shows the
-  rover's own tracks and chassis in the bottom third and converging
-  floorboards (old frames: ground only). Re-aim it level (`live_view.py`
-  tilt readout), then redo the calibration (`camera_cal.py`, section 3).
-  Then, in light: turn-in-place frames for `image_forward` and
-  `camera_ahead_mm` (camera swings sideways about the turning centre),
-  recheck `ticks_per_mm` (firmware v7 changed how moves stop), a floor
-  survey with the gyro. On the beach, analyse each
+- **Next:** a short floor survey with the gyro (checks the new
+  turn-time recording on hardware); sand calibration matters more than
+  hardwood (`ticks_per_mm` changed stops with firmware v7: recheck there). On the beach, analyse each
   survey with both models on the Pi (`field.py` has a model choice:
   other models go to `an-<model>/` and the page lists their counts). First sand session, in order: `preflight.py`,
   hand-push `ground_shift.py live` ~1 m along a tape, small survey in tmux
@@ -211,7 +206,11 @@ other pictures if needed
   guard (Pi 12 %, motor 10.5 V) between moves, saves frames.csv,
   events.jsonl and summary.json under `data/surveys/`. Dry runs end within
   ~3 cm of plan; with `--no-gyro` up to ~30 cm off. To measure:
-  `[survey] camera_ahead_mm`. Stopping every segment may be jerky.
+  Camera measured 310 mm ahead of the turning centre (turn-in-place
+  frames, 2026-12-10), so lane ends drive 620 mm extra. Frames are saved
+  at 15 fps while turning (`turn_fps`; 5 fps the view swung ~130 mm per
+  frame, too far for the image heading); the Pi keeps up. Stopping every
+  segment may be jerky.
 - **Ground shift (5) started:** `rover/ground_shift.py` measures slide +
   rotation between frames (Fourier-Mellin + phase correlation);
   `GroundTracker` sums them against a key frame. Synthetic sand ~0.1 mm per
@@ -239,8 +238,9 @@ other pictures if needed
   `--pose hybrid` (heading from image rotation, mount independent) brings
   that to +4-8 %, `--pose visual` (distance from images too) also cancels
   track slip (10 % slip: density -6 % vs -11 %). Both print which image
-  edge the ground says is forward (`[analysis] image_forward = "top"` is
-  unconfirmed) and image/encoder distance (slip).
+  edge the ground says is forward and image/encoder distance (slip).
+  On hardware: image rotation matched the gyro within 0.3 deg over 12
+  turn steps, and `image_forward = "top"` is confirmed.
 - **Detector on the Pi now:** `data/models/trash.pt` there is a YOLO11n
   trained overnight on BePLi crops zoomed to our scale
   (`coco_to_yolo.py --zoom N`, recipe `tools/train_night.py`): F1 0.59 /
