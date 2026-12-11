@@ -254,7 +254,7 @@ other pictures if needed
 - **Shells (in progress):** held-out shells pasted on beach crops: every
   current model calls 39-51 % of them trash at 0.5 (`tools/shell_eval.py`).
   Training set with shells pasted as background is built
-  (`tools/shell_paste.py`, `docs/detector.md`); training waits for the GPU.
+  (`tools/shell_paste.py`, `docs/detector.md`); training waits for the GPU (command in `docs/detector.md`).
 - **Phone-only control works** from a cold boot on home Wi-Fi; untested with
   only the hotspot around (home has priority, so test away from home).
 - **Watch:** I2C between Uno and driver (a loose SDA wire once lost a stop;

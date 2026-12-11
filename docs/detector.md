@@ -136,7 +136,18 @@ ones, so this likely overstates the real rate; it compares models.
 | `mix-n640-flip` | 52 % | 39 % |
 
 Next: train `tacobepli-s640-flip`'s recipe on `taco_bepli_shells` (GPU) and
-score it on this test and every earlier one.
+score it on this test and every earlier one. Everything is built on the
+laptop (outside the repo): cut-outs in `~/datasets/shells/cutouts/{train,test}`,
+pasted training photos in `~/datasets/shellpaste`, the shell test in
+`~/datasets/shelltest`, and `~/datasets/taco_bepli_shells/data.yaml` (TACO +
+BePLi + shellpaste train; TACO val/test). Command:
+
+```
+~/dbml/Scripts/python.exe tools/train_detector.py --data ~/datasets/taco_bepli_shells/data.yaml \
+  --model yolo11s.pt --name tacobepli-shells-s640-flip --patience 30 \
+  --extra flipud=0.5,close_mosaic=10
+python tools/shell_eval.py ~/datasets/shelltest data/models/tacobepli-shells-s640-flip.pt
+```
 
 ## Earlier: zero-shot trials (Nov 2026, on indoor and backyard frames)
 
