@@ -13,8 +13,9 @@ other pictures if needed
 
 - No AI co-author trailers (`Co-Authored-By:` etc.) or "Generated with ..."
   lines in commits or PR descriptions.
-- Motor tests: tracks off the ground, and the user must confirm before any
-  command that moves motors.
+- Motors: the user must confirm before any command that moves them, so
+  they can put the rover somewhere clear (on the floor or tracks up, as
+  the test needs).
 - Never set `closed_loop = true` while encoders are broken: the driver then
   runs both motors at full power regardless of channel.
 - Update **Status** below in the same commit as the work it describes.
@@ -161,7 +162,7 @@ other pictures if needed
   that). One first run calibrated a bogus -10 deg/s bias (moved while
   calibrating?); repeats were clean. Hand turn: 360 deg clockwise read
   +358.7 (sign right, scale within hand alignment). Now `tools/imu.py
-  turn` (moves motors, tracks up); measure gyro noise with motors
+  turn` (moves motors, on the floor); measure gyro noise with motors
   running (`STILL_MAX_SD`). On the beach, analyse each
   survey with both models on the Pi (`field.py` has a model choice:
   other models go to `an-<model>/` and the page lists their counts). First sand session, in order: `preflight.py`,
