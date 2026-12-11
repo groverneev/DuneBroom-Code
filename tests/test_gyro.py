@@ -112,10 +112,10 @@ def test_turn_integration():
 def test_bias_follows_drift_when_still():
     rng = random.Random(2)
     imu, t = _tracking(bias=12.0)
-    t[0] = _sim(imu, 0.0, 10.0, 0, 12.3, rng)        # bias crept 0.3 deg/s
-    assert abs(imu.bias - 12.3) < 0.05 and imu.bias_updates > 0
+    t[0] = _sim(imu, 0.0, 10.0, 0, 12.15, rng)       # bias crept 0.15 deg/s
+    assert abs(imu.bias - 12.15) < 0.05 and imu.bias_updates > 0
     yaw = imu.yaw
-    t[0] = _sim(imu, t[0], 60.0, 0, 12.3, rng)
+    t[0] = _sim(imu, t[0], 60.0, 0, 12.15, rng)
     assert abs(imu.yaw - yaw) < 0.5, "drift after the bias caught up"
     before = imu.bias
     t[0] = _sim(imu, t[0], 2.0, 30, 12.3, rng)       # turning: bias must not move

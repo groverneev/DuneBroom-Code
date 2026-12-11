@@ -8,6 +8,8 @@ commits and `AGENTS.md`.
 - Soldered the header onto the IMU (gyro) board, replacing the press-fit
   contact that kept dropping out. The ground joint looked possibly hollow
   in a photo; reflow it if readings drop out.
+- Wired it to the Pi: found on the bus, no read errors. Standing still the
+  heading drifts only ~0.05 deg/min, so the gyro is fit for steering.
 
 ## 2026-12-09 — ~5 h (Claude on the home PC, plus overnight training; no rover)
 - Overnight (unattended): trained trash detectors on the PC GPU from a

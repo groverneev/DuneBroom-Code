@@ -54,8 +54,8 @@ other pictures if needed
   Raw sensor, no on-chip fusion: the Pi integrates gyro Z (clockwise seen
   from above = negative Z, so yaw = -gz) and re-zeroes bias while stopped;
   magnetometer unused. Mount flat, chip up, on rigid chassis away from
-  heat. Header soldered 2026-12-10 (GND joint may be hollow: reflow if
-  readings drop out).
+  heat. Header soldered and wired 2026-12-10 (GND joint may be hollow:
+  reflow if readings drop out).
 - Camera: Logitech C920 PRO (USB, `/dev/v4l/by-id/usb-046d_HD_Pro_Webcam_C920_*-index0`),
   pointing down, hot glued. MJPG up to 1920x1080@30; manual exposure (100 us
   units), gain, focus (fixed 45), white balance. `rover/camera.py` locks
@@ -156,10 +156,12 @@ other pictures if needed
 
 ## Status (2026-12-10)
 
-- **Next:** IMU header is soldered: `i2cdetect -y 1` (6b, 1e), then
-  `tools/imu.py watch` still (drift, noise: tune `CALIBRATE_MAX_SD` and
-  the `STILL_*` thresholds in `rover/imu.py`) and with hand turns (sign;
-  a 360 deg turn checks scale), then `turn`. On the beach, analyse each
+- **Next:** IMU wired and working still (bias -0.2 deg/s, noise 0.07
+  deg/s, drift ~0.05 deg/min, 0 read errors; thresholds tightened to
+  that). One first run calibrated a bogus -10 deg/s bias (moved while
+  calibrating?); repeats were clean. Now `tools/imu.py watch` with hand
+  turns (sign; a 360 deg turn checks scale), then `turn`; measure gyro
+  noise with motors running (`STILL_MAX_SD`). On the beach, analyse each
   survey with both models on the Pi (`field.py` has a model choice:
   other models go to `an-<model>/` and the page lists their counts). First sand session, in order: `preflight.py`,
   hand-push `ground_shift.py live` ~1 m along a tape, small survey in tmux

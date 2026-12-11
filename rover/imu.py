@@ -51,10 +51,10 @@ STALE_S = 0.5            # yaw older than this raises
 CHECK_S = 0.5            # how often to confirm the chip still holds its settings
 
 CALIBRATE_S = 2.0
-CALIBRATE_MAX_SD = 2.0   # deg/s; more means it was moving (tune on hardware)
+CALIBRATE_MAX_SD = 0.5   # deg/s; more means it was moving (still on a table: 0.07)
 STILL_WINDOW_S = 0.25    # bias is re-measured over windows this long ...
-STILL_MAX_SD = 0.5       # ... that are this quiet (deg/s, tune on hardware)
-STILL_MAX_OFFSET = 0.5   # ... and this close to the current bias (deg/s)
+STILL_MAX_SD = 0.25      # ... that are this quiet (deg/s; table noise 0.07, motors running: unmeasured)
+STILL_MAX_OFFSET = 0.2   # ... and this close to the current bias (deg/s); slower turns would be eaten
 BIAS_GAIN = 0.3          # share of a still window's offset taken into the bias
 FLAT_MIN_G = 0.8         # |accel z| needed to call the board flat
 
