@@ -4,6 +4,11 @@ One short entry per day, newest at the top: approximate hours, then a few
 high-level bullets on what was done, found and decided. Details live in
 commits and `AGENTS.md`.
 
+## 2026-12-10 — ~1 h (soldering at school, in the computer architecture classroom)
+- Soldered the header onto the IMU (gyro) board, replacing the press-fit
+  contact that kept dropping out. The ground joint looked possibly hollow
+  in a photo; reflow it if readings drop out.
+
 ## 2026-12-09 — ~5 h (Claude on the home PC, plus overnight training; no rover)
 - Overnight (unattended): trained trash detectors on the PC GPU from a
   public beach-plastic photo set, after enlarging its photos to match our camera's
