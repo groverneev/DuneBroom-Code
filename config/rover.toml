@@ -31,10 +31,13 @@ ticks_per_mm = 5.36
 # Turns: ticks = |deg| * ticks_per_degree + turn_offset_ticks.
 # Hardwood, speed 70, spin in place (angles by eye), 2026-11-24/25:
 # 710 ~ 78 deg, 808 ~ 100, 2790 = 360, 3008 ~ 390, 4 x 810 ~ 450.
-# Best fit through zero 7.54; runs scatter about +-10%, so a fixed offset
-# isn't supported. Skid turns aren't repeatable enough: plan a gyro.
-ticks_per_degree = 7.54
-turn_offset_ticks = 0
+# 2026-12-10, gyro-measured, firmware v7 (v6 stops sometimes ran on ~0.4 s,
+# which caused much of that scatter), 22 turns of 5-180 deg: settled angle
+# = (ticks - 41) / 7.36. The offset is track wind-up before the chassis
+# turns. Single turns still scatter ~+-8%, counter-clockwise ~5-10% further;
+# the gyro (rover/heading.py) corrects that.
+ticks_per_degree = 7.36
+turn_offset_ticks = 41
 
 [camera]
 # Logitech C920 PRO, pointing down. by-id path survives USB re-plugging.

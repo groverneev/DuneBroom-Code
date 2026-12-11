@@ -47,13 +47,16 @@
 // are retried, and while IDLE the Uno re-sends zero speeds every
 // IDLE_STOP_MS, so a lost stop is fixed as soon as I2C answers again. This
 // also overrides any WR to the speed/PWM registers made while IDLE.
+// Stops write only the register of the current mode: in open loop, also
+// zeroing the speed register made the driver keep its last PWM for up to
+// ~0.45 s in about a third of stops (v6, 2026-12-10).
 
 #include <Wire.h>
 #include <stdlib.h>
 #include <string.h>
 #include <ctype.h>
 
-#define FW_VERSION "6"
+#define FW_VERSION "7"
 
 const uint8_t DRV_ADDR = 0x34;
 const uint8_t REG_BATTERY = 0x00;
@@ -167,8 +170,7 @@ bool setSides(long l, long r) {
 
 bool stopOnce() {
   const int8_t s[4] = {0, 0, 0, 0};
-  bool pwmOk = writeReg(REG_PWM, (const uint8_t *)s, 4);
-  return writeReg(REG_SPEED, (const uint8_t *)s, 4) && pwmOk;
+  return writeReg(closedLoop ? REG_SPEED : REG_PWM, (const uint8_t *)s, 4);
 }
 
 bool stopMotors() {

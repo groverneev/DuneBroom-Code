@@ -4,7 +4,7 @@ One short entry per day, newest at the top: approximate hours, then a few
 high-level bullets on what was done, found and decided. Details live in
 commits and `AGENTS.md`.
 
-## 2026-12-10 — ~1 h (soldering at school, in the computer architecture classroom)
+## 2026-12-10 — ~1 h (soldering at school, in the computer architecture classroom; then Claude alone)
 - Soldered the header onto the IMU (gyro) board, replacing the press-fit
   contact that kept dropping out. The ground joint looked possibly hollow
   in a photo; reflow it if readings drop out.
@@ -12,6 +12,10 @@ commits and `AGENTS.md`.
   heading drifts only ~0.05 deg/min, so the gyro is fit for steering.
 - Turned the rover one full turn by hand: the gyro read 358.7 deg, so
   direction and scale are right.
+- Claude, alone with the rover (turns in place only): found that about a
+  third of motor stops didn't take for up to half a second, which caused
+  most of the turn scatter; fixed in the Arduino firmware. Gyro-steered
+  turns now land within 1.5 deg every time, in about 2 s.
 
 ## 2026-12-09 — ~5 h (Claude on the home PC, plus overnight training; no rover)
 - Overnight (unattended): trained trash detectors on the PC GPU from a

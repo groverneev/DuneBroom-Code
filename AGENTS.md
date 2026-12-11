@@ -41,7 +41,7 @@ other pictures if needed
 - **Encoders: one channel per motor is dead** (left A, right B), so the
   driver's decoder reads 0 and its speed mode spins both motors flat out.
   Driver runs open-loop PWM (~30% doesn't move, 60% is slow); the Uno counts
-  each motor's live channel on D2/D3 (firmware v6) for distance moves.
+  each motor's live channel on D2/D3 (firmware v7) for distance moves.
 - Motor power: Hiwonder 11.1 V 6000 mAh pack (own charger), ~12.5 V full.
 - Pi power: SunFounder PiPower 5 UPS HAT (I2C 0x5c) with a 7.4 V 2000 mAh
   pack, ~2 h runtime idle. Charge via the HAT's USB-C **INPUT** port, never
@@ -157,13 +157,8 @@ other pictures if needed
 
 ## Status (2026-12-10)
 
-- **Next:** IMU wired and working still (bias -0.2 deg/s, noise 0.07
-  deg/s, drift ~0.05 deg/min, 0 read errors; thresholds tightened to
-  that). One first run calibrated a bogus -10 deg/s bias (moved while
-  calibrating?); repeats were clean. Hand turn: 360 deg clockwise read
-  +358.7 (sign right, scale within hand alignment). Now `tools/imu.py
-  turn` (moves motors, on the floor); measure gyro noise with motors
-  running (`STILL_MAX_SD`). On the beach, analyse each
+- **Next:** recheck `ticks_per_mm` on the floor (firmware v7 changed
+  how moves stop), then a floor survey with the gyro. On the beach, analyse each
   survey with both models on the Pi (`field.py` has a model choice:
   other models go to `an-<model>/` and the page lists their counts). First sand session, in order: `preflight.py`,
   hand-push `ground_shift.py live` ~1 m along a tape, small survey in tmux
@@ -173,15 +168,21 @@ other pictures if needed
   --pose hybrid` (prints the forward image edge and slip: fix
   `image_forward`, then rerun with `--pose visual`), `review_items.py` (real
   precision), `label.py` (first real test set).
-- **Motion (1):** drive by distance works: ticks_per_mm 5.36 on hardwood,
-  straight and repeatable (recheck on sand). Turns 7.54 ticks/deg but skid
-  turns scatter ~±10%, too much for lane ends; open-loop, the left track
-  runs ~4% ahead. Fix is the gyro: `rover/imu.py` (LSM9DS1: gyro Z at 238 Hz
-  integrated on the Pi, bias measured still at start and nudged in still
-  moments, unwrapped clockwise yaw; dropouts, chip resets and saturation
-  raise ImuError so turns stop; fake-bus tests only) and `rover/heading.py` (encoder turn, then gyro
-  corrections; turns to absolute headings) are written, simulated only
-  (98% of turns within 1.5 deg).
+- **Motion (1):** drive by distance works: ticks_per_mm 5.36 on hardwood
+  (measured with firmware v6; recheck, and on sand). Open-loop, the left
+  track runs ~4% ahead. Firmware v7 fixed stops: v6 also zeroed the
+  driver's speed register, and about a third of stops then kept the old
+  PWM for up to 0.45 s (likely the "lost stop" once blamed on a loose
+  wire). Turns: settled angle = (ticks - 41) / 7.36, single turns scatter
+  ~±8%, the chassis slides on ~0.35 s after the tracks stop.
+- **Gyro (hardware, hardwood):** LSM9DS1 bias -0.2 deg/s, noise 0.07
+  deg/s, still drift ~0.05 deg/min, a hand-made 360 read 358.7. One first
+  run calibrated a bogus -10 deg/s bias (moved while calibrating?).
+  `rover/heading.py` turns to absolute headings: encoder turn, wait until
+  the gyro reads still, then corrections (learns the turn ratio and the
+  extra ~2.5 deg small corrections move). 48 turns at speed 60/70: all
+  within 1.5 deg, ~2.6 moves and ~2.2 s each, 0 read errors. Not yet
+  measured: gyro noise with motors running (`STILL_MAX_SD`), sand.
 - **Capture (2):** 5 fps 1080p frames + odometry. Lock meters to brightness
   120, exposure cap 2 ms. Surveys now re-meter gain/exposure at each
   segment stop when a frame is >30% off target (`Camera.relevel`; focus and

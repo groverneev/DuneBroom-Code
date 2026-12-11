@@ -69,7 +69,9 @@ class SimRover:
         ticks = round(abs(degrees) * self.config.ticks_per_degree) * (1 if degrees > 0 else -1)
         self.left += ticks
         self.right -= ticks
-        if abs(degrees) >= 2.5:
-            self.yaw += degrees * self.turn_scale * self.rng.uniform(0.9, 1.1) + self.rng.uniform(-1, 1)
+        # Hardwood, firmware v7, gyro-measured 2026-12-10: turns scatter ~+-8%;
+        # small corrections move up to ~3 deg further (tracks still wound up).
+        self.yaw += degrees * self.turn_scale * self.rng.uniform(0.92, 1.08) + (
+            math.copysign(self.rng.uniform(0, 3), degrees) if abs(degrees) < 15 else self.rng.uniform(-1, 1))
         self.ms += int(abs(degrees) / 0.12)
         return _Result("R", "TARGET", ticks, -ticks)

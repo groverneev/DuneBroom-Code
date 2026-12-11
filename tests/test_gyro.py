@@ -6,6 +6,7 @@
 
 from __future__ import annotations
 
+import math
 import random
 import sys
 import time
@@ -15,7 +16,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 import rover.heading as heading_mod  # noqa: E402
 import rover.imu as imu_mod  # noqa: E402
-from rover.heading import HeadingControl, HeadingError  # noqa: E402
+from rover.heading import TOLERANCE_DEG, HeadingControl, HeadingError  # noqa: E402
 from rover.imu import LSM9DS1, ImuError  # noqa: E402
 
 heading_mod.SETTLE_S = 0
@@ -204,6 +205,29 @@ def test_turns():
                 assert abs(rep.error) <= 5.0, (scale, seed, rep)
     # learns the ratio
     assert 1.1 < hc.ratio < 1.4, hc.ratio
+
+
+def test_windup_corrections():
+    # Hardwood after firmware v7 (2026-12-10): no dead zone, but small
+    # corrections move ~2-3 deg beyond the command. Learning that extra
+    # keeps corrections from see-sawing.
+    class Windup(SimRobot):
+        def turn_deg(self, deg, speed=None):
+            self.turns += 1
+            self.yaw += deg * self.scale * self.rng.uniform(0.92, 1.08)
+            if abs(deg) < 15:
+                self.yaw += math.copysign(self.rng.uniform(1.5, 3.5), deg)
+            return type("R", (), {"reason": "TARGET"})()
+    moves = errors = 0
+    for seed in range(20):
+        sim = Windup(1.0, seed)
+        hc = HeadingControl(sim, sim)
+        for target in (90, 180, 90, 0, -90, 0, 45, 0):
+            rep = hc.turn_to(target)
+            moves += len(rep.steps)
+            errors += abs(rep.error) > TOLERANCE_DEG
+        assert 1.0 < hc.extra < 4.0, hc.extra
+    assert errors <= 4 and moves / 160 < 3.0, (errors, moves / 160)
 
 
 def test_lane():
