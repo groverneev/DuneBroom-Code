@@ -191,7 +191,7 @@ other pictures if needed
   running (steady spins): 0.25 s windows vary 1.3-82 deg/s, far over
   `STILL_MAX_SD` 0.25, so bias updates can't happen while moving; peaks
   191 deg/s (saturation cutoff 235). `preflight.py` checks the gyro.
-  Turns in place creep: ~60 turns brushed a wall ~25 cm away. Not yet
+  Turns in place creep: ~200 test turns brushed a wall. Not yet
   measured: sand.
 - **Capture (2):** 5 fps 1080p frames + odometry. Lock meters to brightness
   120, exposure cap 2 ms. Surveys now re-meter gain/exposure at each
