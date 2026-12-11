@@ -251,6 +251,10 @@ other pictures if needed
   `tacobepli-s640-flip` (+20 % vs +19 % at 0.5) and is faster, so it
   stays for now. Use thresh 0.5, not 0.2 (+47 % there). Adding PlastOPol
   helps on PlastOPol but adds false finds on shells and pebbles.
+- **Shells (in progress):** held-out shells pasted on beach crops: every
+  current model calls 39-51 % of them trash at 0.5 (`tools/shell_eval.py`).
+  Training set with shells pasted as background is built
+  (`tools/shell_paste.py`, `docs/detector.md`); training waits for the GPU.
 - **Phone-only control works** from a cold boot on home Wi-Fi; untested with
   only the hotspot around (home has priority, so test away from home).
 - **Watch:** I2C between Uno and driver (a loose SDA wire once lost a stop;

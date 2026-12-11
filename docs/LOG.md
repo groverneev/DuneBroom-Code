@@ -20,6 +20,9 @@ commits and `AGENTS.md`.
   top, the picture's rotation matches the gyro, and the camera sits 31 cm
   ahead of the turning centre. Turns are now recorded faster so the
   picture-based heading keeps up.
+- Detector: a test of how often it calls shells trash (all models: 40-50 %),
+  and a training set with shells pasted in as "not trash". Training waits
+  for the PC's GPU.
 
 ## 2026-12-09 — ~5 h (Claude on the home PC, plus overnight training; no rover)
 - Overnight (unattended): trained trash detectors on the PC GPU from a

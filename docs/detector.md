@@ -112,6 +112,32 @@ Findings:
   items placed 41-45 mm off (odometry drift by the last lane), just past the
   40 mm match tolerance.
 
+## Shells as hard negatives (2026-12-10, in progress)
+
+Shells and pebbles are the main false finds. "Shells in the Wild" (DS-77 on
+Hugging Face, MIT, cite Alyssia Scott) is 776 studio photos of single broken
+shells on dark felt. `tools/shell_paste.py cut` cuts 673 cleanly (dark shells
+the felt threshold only half finds are dropped) and holds out every 8th
+(82). `paste` puts 1-4 shells, unlabelled, on 1500 TACO and zoomed-BePLi
+training photos (4-15 % of the short side, blurred to the spot's sharpness,
+soft shadow, away from labelled litter): `~/datasets/shellpaste`, trained
+with `~/datasets/taco_bepli_shells/data.yaml` (TACO + BePLi + shellpaste).
+
+Test (`tools/shell_eval.py`): the 82 held-out shells pasted 389 times on 148
+zoomed-BePLi test crops (`~/datasets/shelltest`); a detection on a shell is a
+shell taken for trash. Pasted shells may look more out of place than real
+ones, so this likely overstates the real rate; it compares models.
+
+| model | shells taken for trash at 0.3 | at 0.5 |
+|---|---|---|
+| `zoom-n640` (on the Pi) | 53 % | 40 % |
+| `tacobepli-s640-flip` | 63 % | 50 % |
+| `all3-s640-flip` | 64 % | 51 % |
+| `mix-n640-flip` | 52 % | 39 % |
+
+Next: train `tacobepli-s640-flip`'s recipe on `taco_bepli_shells` (GPU) and
+score it on this test and every earlier one.
+
 ## Earlier: zero-shot trials (Nov 2026, on indoor and backyard frames)
 
 YOLOE-11l with text prompts was the best: 14 s/frame at 1280 on the Pi
@@ -131,4 +157,5 @@ and once boxed the whole frame; 27 s/frame on the laptop CPU.
    That gives the first real test set; also train on it (with natural
    things left unlabelled as hard negatives).
 2. If natural debris stays the problem, add more beach background: real
-   frames without trash, or crops of BePLi at our scale.
+   frames without trash, or crops of BePLi at our scale. Pasted shells
+   (above) are being tried.
