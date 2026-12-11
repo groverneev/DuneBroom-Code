@@ -157,8 +157,14 @@ other pictures if needed
 
 ## Status (2026-12-10)
 
-- **Next:** recheck `ticks_per_mm` on the floor (firmware v7 changed
-  how moves stop), then a floor survey with the gyro. On the beach, analyse each
+- **Next:** the camera looks knocked: a 2026-12-10 floor frame shows the
+  rover's own tracks and chassis in the bottom third and converging
+  floorboards (old frames: ground only). Re-aim it level (`live_view.py`
+  tilt readout), then redo the calibration (`camera_cal.py`, section 3).
+  Then, in light: turn-in-place frames for `image_forward` and
+  `camera_ahead_mm` (camera swings sideways about the turning centre),
+  recheck `ticks_per_mm` (firmware v7 changed how moves stop), a floor
+  survey with the gyro. On the beach, analyse each
   survey with both models on the Pi (`field.py` has a model choice:
   other models go to `an-<model>/` and the page lists their counts). First sand session, in order: `preflight.py`,
   hand-push `ground_shift.py live` ~1 m along a tape, small survey in tmux
@@ -181,8 +187,12 @@ other pictures if needed
   `rover/heading.py` turns to absolute headings: encoder turn, wait until
   the gyro reads still, then corrections (learns the turn ratio and the
   extra ~2.5 deg small corrections move). 48 turns at speed 60/70: all
-  within 1.5 deg, ~2.6 moves and ~2.2 s each, 0 read errors. Not yet
-  measured: gyro noise with motors running (`STILL_MAX_SD`), sand.
+  within 1.5 deg, ~2.6 moves and ~2.2 s each, 0 read errors. Motors
+  running (steady spins): 0.25 s windows vary 1.3-82 deg/s, far over
+  `STILL_MAX_SD` 0.25, so bias updates can't happen while moving; peaks
+  191 deg/s (saturation cutoff 235). `preflight.py` checks the gyro.
+  Turns in place creep: ~60 turns brushed a wall ~25 cm away. Not yet
+  measured: sand.
 - **Capture (2):** 5 fps 1080p frames + odometry. Lock meters to brightness
   120, exposure cap 2 ms. Surveys now re-meter gain/exposure at each
   segment stop when a frame is >30% off target (`Camera.relevel`; focus and

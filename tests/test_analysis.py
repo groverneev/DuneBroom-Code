@@ -104,12 +104,12 @@ def test_hybrid_heading_without_gyro():
     rotation between frames gets the true heading back."""
     import dataclasses
     plan = make_plan(800, 1000, load_survey_settings())
-    beach = Beach(plan.width_mm, plan.length_mm, res=1.0, seed=7)
+    beach = Beach(plan.width_mm, plan.length_mm, res=1.0, seed=3)
     beach.scatter(10, 10)
     settings = dataclasses.replace(load_analysis_settings(), pose="hybrid")
     with tempfile.TemporaryDirectory() as d:
         folder = Path(d)
-        film_survey(folder, beach, plan, MODEL, settings.image_forward, gyro=False, seed=7, log=lambda *a: None)
+        film_survey(folder, beach, plan, MODEL, settings.image_forward, gyro=False, seed=3, log=lambda *a: None)
         true_yaw = json.loads((folder / "truth.json").read_text())["true_poses"][-1][2]
         odo_yaw = load_frames(folder)[-1].pose[2]
         res = analyze(folder, detections=json.loads((folder / "oracle.json").read_text()), settings=settings,

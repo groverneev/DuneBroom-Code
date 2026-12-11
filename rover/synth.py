@@ -32,7 +32,7 @@ import numpy as np
 
 from rover.analysis import Geometry
 from rover.camera_model import CameraModel
-from rover.sim import SimRover
+from rover.sim import SimRover, turn_outcome
 
 MARGIN_MM = 500           # painted ground around the plot (the camera sees past its edges)
 
@@ -435,9 +435,7 @@ class FilmingRover(SimRover):
     def turn_deg(self, degrees, speed=None):
         self.moves += 1
         ticks = round(abs(degrees) * self.config.ticks_per_degree) * (1 if degrees > 0 else -1)
-        true = 0.0
-        if abs(degrees) >= 2.5:
-            true = degrees * self.turn_scale * self.rng.uniform(0.9, 1.1) + self.rng.uniform(-1, 1)
+        true = turn_outcome(self.rng, degrees, self.turn_scale)
         n = max(1, math.ceil(abs(degrees) / self.deg_per_frame))
         done = 0
         for k in range(1, n + 1):

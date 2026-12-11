@@ -4,8 +4,8 @@
     python3 tools/preflight.py
 
 Arduino link and encoders, both batteries, camera lock and exposure, whether
-the ground has texture the image tracking can follow, Pi temperature and
-disk space. Saves the camera's view to data/preflight.jpg.
+the ground has texture the image tracking can follow, Pi temperature, disk
+space and the gyro (bias while still). Saves the camera's view to data/preflight.jpg.
 """
 
 from __future__ import annotations
@@ -24,6 +24,7 @@ from rover import Rover, RoverError  # noqa: E402
 from rover.camera import Camera, CameraError  # noqa: E402
 from rover.camera_model import CameraModel  # noqa: E402
 from rover.ground_shift import ShiftEstimator  # noqa: E402
+from rover.imu import LSM9DS1, ImuError  # noqa: E402
 from rover.power import load_power_limits, read_status  # noqa: E402
 
 failed = []
@@ -76,7 +77,15 @@ def main() -> None:
     report("0x0" in throttled, "pi", f"{temp}, {throttled}")
     free_gb = shutil.disk_usage(ROOT).free / 1e9
     report(free_gb > 2, "disk", f"{free_gb:.0f} GB free (a 6-min survey is ~0.5 GB)")
-    print("gyro       not fitted yet: run surveys with --no-gyro")
+    try:
+        with LSM9DS1() as imu:
+            bias = imu.calibrate(1.0)
+        # Measured -0.2 deg/s (2026-12-10); a bias far off means it moved while
+        # calibrating, or the chip is failing.
+        report(abs(bias) < 3 and imu.read_errors == 0, "gyro",
+               f"bias {bias:+.2f} deg/s, {imu.read_errors} read errors (keep the rover still)")
+    except ImuError as e:
+        report(False, "gyro", f"{e} (or survey with --no-gyro)")
     print("\nREADY" if not failed else f"\nNOT READY: {', '.join(failed)}")
     sys.exit(1 if failed else 0)
 

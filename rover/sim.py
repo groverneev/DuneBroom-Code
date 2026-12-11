@@ -14,6 +14,14 @@ from dataclasses import dataclass
 from rover.config import RoverConfig, load_config
 
 
+def turn_outcome(rng: random.Random, degrees: float, scale: float = 1.0) -> float:
+    """Degrees the chassis really turns for a commanded turn_deg. Hardwood,
+    firmware v7, gyro-measured 2026-12-10: turns scatter ~+-8%; small
+    corrections move up to ~3 deg further (tracks still wound up)."""
+    extra = math.copysign(rng.uniform(0, 3), degrees) if abs(degrees) < 15 else rng.uniform(-1, 1)
+    return degrees * scale * rng.uniform(0.92, 1.08) + extra
+
+
 @dataclass
 class _Result:
     kind: str
@@ -69,9 +77,6 @@ class SimRover:
         ticks = round(abs(degrees) * self.config.ticks_per_degree) * (1 if degrees > 0 else -1)
         self.left += ticks
         self.right -= ticks
-        # Hardwood, firmware v7, gyro-measured 2026-12-10: turns scatter ~+-8%;
-        # small corrections move up to ~3 deg further (tracks still wound up).
-        self.yaw += degrees * self.turn_scale * self.rng.uniform(0.92, 1.08) + (
-            math.copysign(self.rng.uniform(0, 3), degrees) if abs(degrees) < 15 else self.rng.uniform(-1, 1))
+        self.yaw += turn_outcome(self.rng, degrees, self.turn_scale)
         self.ms += int(abs(degrees) / 0.12)
         return _Result("R", "TARGET", ticks, -ticks)
