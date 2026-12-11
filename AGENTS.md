@@ -159,9 +159,10 @@ other pictures if needed
 - **Next:** IMU wired and working still (bias -0.2 deg/s, noise 0.07
   deg/s, drift ~0.05 deg/min, 0 read errors; thresholds tightened to
   that). One first run calibrated a bogus -10 deg/s bias (moved while
-  calibrating?); repeats were clean. Now `tools/imu.py watch` with hand
-  turns (sign; a 360 deg turn checks scale), then `turn`; measure gyro
-  noise with motors running (`STILL_MAX_SD`). On the beach, analyse each
+  calibrating?); repeats were clean. Hand turn: 360 deg clockwise read
+  +358.7 (sign right, scale within hand alignment). Now `tools/imu.py
+  turn` (moves motors, tracks up); measure gyro noise with motors
+  running (`STILL_MAX_SD`). On the beach, analyse each
   survey with both models on the Pi (`field.py` has a model choice:
   other models go to `an-<model>/` and the page lists their counts). First sand session, in order: `preflight.py`,
   hand-push `ground_shift.py live` ~1 m along a tape, small survey in tmux

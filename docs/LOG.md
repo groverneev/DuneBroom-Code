@@ -10,6 +10,8 @@ commits and `AGENTS.md`.
   in a photo; reflow it if readings drop out.
 - Wired it to the Pi: found on the bus, no read errors. Standing still the
   heading drifts only ~0.05 deg/min, so the gyro is fit for steering.
+- Turned the rover one full turn by hand: the gyro read 358.7 deg, so
+  direction and scale are right.
 
 ## 2026-12-09 — ~5 h (Claude on the home PC, plus overnight training; no rover)
 - Overnight (unattended): trained trash detectors on the PC GPU from a
