@@ -56,9 +56,10 @@ other pictures if needed
   0x68 / 0x3D). VIN -> pin 1 (3.3 V), SDA -> 3, SCL -> 5, GND -> 6.
   Raw sensor, no on-chip fusion: the Pi integrates gyro Z (clockwise seen
   from above = negative Z, so yaw = -gz) and re-zeroes bias while stopped;
-  magnetometer unused. Mount flat, chip up, on rigid chassis away from
-  heat. Header soldered and wired 2026-12-10 (GND joint may be hollow:
-  reflow if readings drop out).
+  magnetometer unused. Header soldered, wired, and permanently mounted on
+  the chassis 2026-12-10 (GND joint may be hollow: reflow if readings drop
+  out). If it's ever remounted: flat, chip up, on rigid chassis, away from
+  heat.
 - Camera: Logitech C920 PRO (USB, `/dev/v4l/by-id/usb-046d_HD_Pro_Webcam_C920_*-index0`),
   pointing down, hot glued. MJPG up to 1920x1080@30; manual exposure (100 us
   units), gain, focus (fixed 45), white balance. `rover/camera.py` locks

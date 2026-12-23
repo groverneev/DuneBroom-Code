@@ -8,6 +8,7 @@ commits and `AGENTS.md`.
 - Soldered the header onto the IMU (gyro) board, replacing the press-fit
   contact that kept dropping out. The ground joint looked possibly hollow
   in a photo; reflow it if readings drop out.
+- Mounted the gyro permanently on the chassis.
 - Wired it to the Pi: found on the bus, no read errors. Standing still the
   heading drifts only ~0.05 deg/min, so the gyro is fit for steering.
 - Turned the rover one full turn by hand: the gyro read 358.7 deg, so
