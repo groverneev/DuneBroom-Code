@@ -157,8 +157,19 @@ other pictures if needed
 9. Evaluation tools: ground-truth format, replay, precision/recall, MAPE, CV.
 10. Some form of Field UI (`tools/field.py`: results, review, labels)
 
-## Status (2026-12-10)
+## Status (2026-12-23)
 
+- **Fair approval:** the project is listed as "Application accepted" (may
+  begin) on the fair's status page, checked 2026-12-23. Its rules say to
+  check with the review committee (SRC) before significant changes to the
+  approved plan (usually answered within a day). Ask about ours before
+  scored tests: serpentine lanes, detection after the drive, counting by
+  mapped position, YOLO11, added gyro.
+- **Tools vs the plan's criteria, to fix before scored tests:**
+  `survey_eval.py` matches within 40 mm (plan: 1 cm or half the item) and
+  reports no recall per size group; a 5 mm item is ~26 px in a frame but
+  ~9 px at the detector's 640 input (try `--imgsz` or tiling);
+  `match_mm = 30` can merge separate items closer than 3 cm.
 - **Next:** a short floor survey with the gyro (checks the new
   turn-time recording on hardware); sand calibration matters more than
   hardwood (`ticks_per_mm` changed stops with firmware v7: recheck there). On the beach, analyse each

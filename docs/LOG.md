@@ -4,6 +4,15 @@ One short entry per day, newest at the top: approximate hours, then a few
 high-level bullets on what was done, found and decided. Details live in
 commits and `AGENTS.md`.
 
+## 2026-12-23 — planning only (Claude in the cloud; no rover)
+- The fair has approved the project. Its rules ask students to check before
+  significantly changing the plan, so ask about our changes (lane pattern,
+  when detection runs, counting method, model, gyro) before scored tests.
+- Compared the research plan with the code: the scoring tool is looser than
+  the plan's rule and doesn't split results by item size, and 5 mm items
+  shrink to about 9 pixels before the detector sees them. To fix before
+  scored tests.
+
 ## 2026-12-10 — ~1 h (soldering at school, in the computer architecture classroom; then Claude alone)
 - Soldered the header onto the IMU (gyro) board, replacing the press-fit
   contact that kept dropping out. The ground joint looked possibly hollow
