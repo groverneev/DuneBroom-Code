@@ -4,8 +4,10 @@ Tracked rover that surveys a beach plot with a downward camera and reports
 trash density (items/m²). Measures only; does not collect. v1 (trash
 collector) is deleted; ignore it. Project site source: `../DuneBroom-Website`.
 Information in the website might not be up to date.
-The research plan is a rough draft; drop requirements that don't serve the goal.
-(You don't have this plan)
+The research plan (`docs/DuneBroom Project Plan.pdf`, Oct 2026) is a rough
+draft; drop requirements that don't serve the goal. Read it if useful, but
+parts are outdated (e.g. one-way lanes, detection during the drive, YOLOv8,
+no IMU): this file wins where they disagree.
 Looking at a picture of the robot from the dunebroom website can be helpful, ask me for
 other pictures if needed
 

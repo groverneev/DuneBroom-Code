@@ -7,3 +7,4 @@ data/
 *.pt
 *.ts
 weights/
+.DS_Store
