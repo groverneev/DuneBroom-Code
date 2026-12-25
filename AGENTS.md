@@ -180,8 +180,10 @@ other pictures if needed
   wire). Turns: settled angle = (ticks - 41) / 7.36, single turns scatter
   ~±8%, the chassis slides on ~0.35 s after the tracks stop.
 - **Gyro (hardware, hardwood):** LSM9DS1 bias -0.2 deg/s, noise 0.07
-  deg/s, still drift ~0.05 deg/min, a hand-made 360 read 358.7. One first
-  run calibrated a bogus -10 deg/s bias (moved while calibrating?).
+  deg/s, still drift ~0.05 deg/min, a hand-made 360 read 358.7. Twice a
+  calibration set a bogus -10 deg/s bias: the rover was being moved (a
+  smooth turn passes the noise check), so any bias over 2 deg/s is now
+  refused.
   `rover/heading.py` turns to absolute headings: encoder turn, wait until
   the gyro reads still, then corrections (learns the turn ratio and the
   extra ~2.5 deg small corrections move). 48 turns at speed 60/70: all

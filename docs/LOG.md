@@ -4,6 +4,13 @@ One short entry per day, newest at the top: approximate hours, then a few
 high-level bullets on what was done, found and decided. Details live in
 commits and `AGENTS.md`.
 
+## 2026-12-18 — ~1 h (start of the 2-week break)
+- Goal for the break: survey real beach plots and compare the rover's
+  density with hand counts (accuracy and repeat runs).
+- Readiness check with no motors: tests pass, batteries full. The camera
+  is too dark indoors without the lights on. A bad gyro reading came from
+  moving the rover while it calibrated; that is now refused.
+
 ## 2026-12-10 — ~1 h (soldering at school, in the computer architecture classroom; then Claude alone)
 - Soldered the header onto the IMU (gyro) board, replacing the press-fit
   contact that kept dropping out. The ground joint looked possibly hollow

@@ -84,6 +84,20 @@ def test_open():
         assert "wiring" in str(e)
 
 
+def test_calibrate_rejects_steady_turn():
+    """A smooth turn (carried by hand) passes the noise check but isn't a bias."""
+    bus = FakeI2C(gyro_z=-0.2, noise=0.07)
+    imu = LSM9DS1(bus_factory=lambda: bus, period_s=0.001).open()
+    assert abs(imu.calibrate(0.1) + 0.2) < 0.05
+    bus.gyro_z = -10.4
+    try:
+        imu.calibrate(0.1)
+        raise AssertionError("steady -10 deg/s accepted as bias")
+    except ImuError as e:
+        assert "moving" in str(e)
+    assert abs(imu.bias + 0.2) < 0.05, "a rejected calibration must keep the old bias"
+
+
 def _sim(imu, t, seconds, cw_dps, bias, rng, hz=238.0):
     """Feed `seconds` of readings turning clockwise at cw_dps; returns end time."""
     for _ in range(round(seconds * hz)):
@@ -154,12 +168,12 @@ def test_faults():
 def test_live_thread():
     """Real thread on the fake bus: calibrates, tracks, faults on a dead bus."""
     saved = imu_mod.MAX_GAP_S, imu_mod.STALE_S
-    bus = FakeI2C(gyro_z=-7.0, noise=0.05)
+    bus = FakeI2C(gyro_z=-1.5, noise=0.05)
     imu = LSM9DS1(bus_factory=lambda: bus).open()
     try:
         imu.start_tracking(calibrate_s=0.2)
-        assert abs(imu.bias + 7.0) < 0.1, imu.bias
-        bus.gyro_z = -7.0 - 30.0                     # 30 deg/s clockwise
+        assert abs(imu.bias + 1.5) < 0.1, imu.bias
+        bus.gyro_z = -1.5 - 30.0                     # 30 deg/s clockwise
         time.sleep(0.5)
         assert 10 < imu.yaw < 20, imu.yaw
         bus.fail = True

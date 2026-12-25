@@ -52,6 +52,8 @@ CHECK_S = 0.5            # how often to confirm the chip still holds its setting
 
 CALIBRATE_S = 2.0
 CALIBRATE_MAX_SD = 0.5   # deg/s; more means it was moving (still on a table: 0.07)
+CALIBRATE_MAX_BIAS = 2.0 # deg/s; ours is ~-0.2. A smooth turn (rover carried or
+                         # rotated by hand) passes the sd check: twice it set -10.
 STILL_WINDOW_S = 0.25    # bias is re-measured over windows this long ...
 STILL_MAX_SD = 0.25      # ... that are this quiet (deg/s; table noise 0.07, motors running: unmeasured)
 STILL_MAX_OFFSET = 0.2   # ... and this close to the current bias (deg/s); slower turns would be eaten
@@ -182,7 +184,11 @@ class LSM9DS1:
         sd = statistics.pstdev(samples)
         if sd > CALIBRATE_MAX_SD:
             raise ImuError(f"gyro moving during calibration (sd {sd:.2f} deg/s): keep the rover still")
-        self.bias = statistics.fmean(samples)
+        bias = statistics.fmean(samples)
+        if abs(bias) > CALIBRATE_MAX_BIAS:
+            raise ImuError(f"gyro read {bias:+.1f} deg/s while calibrating (still: ~-0.2): "
+                           "was the rover moving? keep it still and retry")
+        self.bias = bias
         return self.bias
 
     # ---- continuous yaw ----
